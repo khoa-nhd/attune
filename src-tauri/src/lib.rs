@@ -223,7 +223,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(TranscriptionJobManager::new(app_handle));
     // One store behind one lock: profile.json is read-modify-write.
-    match voice::voice_dir(app_handle).and_then(voice::store::VoiceStore::open) {
+    match voice::voice_dir(app_handle).and_then(|dir| {
+        // A job can't survive a restart: its process died with the old app.
+        voice::trainer::cleanup_stale_jobs(&dir);
+        voice::store::VoiceStore::open(dir)
+    }) {
         Ok(store) => {
             app_handle.manage(voice::session::VoiceSession::new(store));
         }
@@ -835,6 +839,9 @@ pub fn run(cli_args: CliArgs) {
             commands::voice::voice_sample_path,
             commands::voice::voice_next_general_batch,
             commands::voice::voice_get_overview,
+            commands::voice::voice_probe,
+            commands::voice::voice_start_training,
+            commands::voice::voice_cancel_training,
             helpers::clamshell::is_laptop,
             notices::get_active_notices,
             notices::dismiss_notice,
@@ -848,6 +855,7 @@ pub fn run(cli_args: CliArgs) {
             transcription_coordinator::RecordingStateEvent,
             actions::TranscriptionCompleteEvent,
             notices::NoticesChanged,
+            voice::trainer::TrainerEvent,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds
@@ -869,6 +877,7 @@ pub fn run(cli_args: CliArgs) {
     let mut builder = tauri::Builder::default()
         .device_event_filter(tauri::DeviceEventFilter::Always)
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(
             LogBuilder::new()
                 .level(log::LevelFilter::Trace) // Set to most verbose level globally
@@ -967,6 +976,7 @@ pub fn run(cli_args: CliArgs) {
         ))
         .manage(cli_args.clone())
         .manage(notices::NoticeStore::default())
+        .manage(voice::trainer::TrainerRunner::default())
         .setup(move |app| {
             #[cfg(target_os = "windows")]
             log::info!(
@@ -1210,8 +1220,6 @@ pub fn run(cli_args: CliArgs) {
     #[cfg(target_os = "macos")]
     apply_startup_activation_policy(&mut app, headless_mode);
 
-    // `app` is only used by the macOS arm.
-    #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
     app.run(|app, event| match &event {
         #[cfg(target_os = "macos")]
         tauri::RunEvent::Reopen { .. } => {
@@ -1229,6 +1237,10 @@ pub fn run(cli_args: CliArgs) {
                 tray::recreate_tray_icon(app);
             }
             show_main_window(app);
+        }
+        tauri::RunEvent::Exit => {
+            // The trainer must not outlive Attune.
+            app.state::<voice::trainer::TrainerRunner>().kill();
         }
         // No transcription teardown on exit: transcribe.cpp runs only in the
         // worker process, which exits by itself as soon as this process's end

@@ -10,7 +10,9 @@
     "secureInputWarning": "⚠ 快捷鍵被 Secure Input 阻擋",
     "language": "語言",
     "autoLanguage": "自動",
-    "otherLanguages": "其他語言"
+    "otherLanguages": "其他語言",
+    "voiceModelReady": "Your voice model is ready: {{before}} → {{after}}",
+    "voiceModelKept": "Kept your current model: no improvement"
   },
   "sidebar": {
     "general": "一般",
@@ -1017,6 +1019,7 @@
     "filePostProcessFailedTitle": "已轉錄，未經後處理",
     "filePostProcessFailed": "後處理未完成，因此按原樣儲存轉錄內容。",
     "fileTranscriptionFailedTitle": "檔案轉錄失敗",
+    "trainingFailedTitle": "Voice Training Failed",
     "transcriptionFailedTitle": "轉錄失敗"
   },
   "notices": {

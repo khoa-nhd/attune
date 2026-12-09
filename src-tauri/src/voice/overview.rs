@@ -27,13 +27,14 @@ pub fn build_overview(
     counts: SampleCounts,
     corpus: &[CorpusSentence],
     recorded_ids: &HashSet<String>,
+    last_training: Option<TrainingRecord>,
 ) -> VoiceOverview {
     VoiceOverview {
         can_train: can_train(&counts),
         counts,
         general_done: corpus::general_done(corpus, recorded_ids),
         packs: vec![],
-        last_training: None,
+        last_training,
     }
 }
 
@@ -59,7 +60,7 @@ mod tests {
 
     #[test]
     fn overview_for_empty_profile() {
-        let o = build_overview(counts(0, 0), &[], &HashSet::new());
+        let o = build_overview(counts(0, 0), &[], &HashSet::new(), None);
         assert!(!o.general_done && !o.can_train);
         assert!(o.packs.is_empty() && o.last_training.is_none());
     }
@@ -76,10 +77,10 @@ mod tests {
             .collect();
         let recorded: HashSet<String> = corpus.iter().map(|s| s.id.clone()).collect();
         assert!(corpus::general_done(&corpus, &recorded));
-        let o = build_overview(counts(48, 12), &corpus, &recorded);
+        let o = build_overview(counts(48, 12), &corpus, &recorded, None);
         assert!(o.general_done && o.can_train);
         let partial: HashSet<String> = corpus.iter().take(20).map(|s| s.id.clone()).collect();
-        let o = build_overview(counts(8, 12), &corpus, &partial);
+        let o = build_overview(counts(8, 12), &corpus, &partial, None);
         assert!(!o.general_done && !o.can_train);
     }
 }

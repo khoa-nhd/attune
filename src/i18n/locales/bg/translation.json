@@ -10,7 +10,9 @@
     "secureInputWarning": "⚠ Бързите клавиши са блокирани от Secure Input",
     "language": "Език",
     "autoLanguage": "Автоматично",
-    "otherLanguages": "Други езици"
+    "otherLanguages": "Други езици",
+    "voiceModelReady": "Your voice model is ready: {{before}} → {{after}}",
+    "voiceModelKept": "Kept your current model: no improvement"
   },
   "sidebar": {
     "general": "Общи",
@@ -1017,6 +1019,7 @@
     "filePostProcessFailedTitle": "Транскрибирано без постобработка",
     "filePostProcessFailed": "Постобработката не завърши, затова транскрипцията беше запазена без промени.",
     "fileTranscriptionFailedTitle": "Неуспешна транскрипция на файла",
+    "trainingFailedTitle": "Voice Training Failed",
     "transcriptionFailedTitle": "Неуспешна транскрипция"
   },
   "notices": {

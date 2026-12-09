@@ -10,7 +10,9 @@
     "secureInputWarning": "⚠ Комбінації клавіш заблоковано Secure Input",
     "language": "Мова",
     "autoLanguage": "Авто",
-    "otherLanguages": "Інші мови"
+    "otherLanguages": "Інші мови",
+    "voiceModelReady": "Your voice model is ready: {{before}} → {{after}}",
+    "voiceModelKept": "Kept your current model: no improvement"
   },
   "sidebar": {
     "general": "Загальні",
@@ -1017,6 +1019,7 @@
     "filePostProcessFailedTitle": "Розшифровано без постобробки",
     "filePostProcessFailed": "Постобробка не завершилася, тому розшифровку збережено як є.",
     "fileTranscriptionFailedTitle": "Помилка транскрипції файлу",
+    "trainingFailedTitle": "Voice Training Failed",
     "transcriptionFailedTitle": "Помилка транскрипції"
   },
   "notices": {

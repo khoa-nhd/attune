@@ -1197,6 +1197,11 @@ impl ModelManager {
         Ok(())
     }
 
+    /// Where downloaded and dropped-in model files live.
+    pub fn models_dir(&self) -> &Path {
+        &self.models_dir
+    }
+
     pub fn get_model_info(&self, model_id: &str) -> Option<ModelInfo> {
         let models = self.available_models.lock().unwrap();
         models.get(model_id).cloned()

@@ -10,7 +10,9 @@
     "secureInputWarning": "⚠ Tastenkürzel durch Secure Input blockiert",
     "language": "Sprache",
     "autoLanguage": "Automatisch",
-    "otherLanguages": "Weitere Sprachen"
+    "otherLanguages": "Weitere Sprachen",
+    "voiceModelReady": "Your voice model is ready: {{before}} → {{after}}",
+    "voiceModelKept": "Kept your current model: no improvement"
   },
   "sidebar": {
     "general": "Allgemein",
@@ -1017,6 +1019,7 @@
     "filePostProcessFailedTitle": "Ohne Nachbearbeitung transkribiert",
     "filePostProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert gespeichert.",
     "fileTranscriptionFailedTitle": "Dateitranskription fehlgeschlagen",
+    "trainingFailedTitle": "Voice Training Failed",
     "transcriptionFailedTitle": "Transkription fehlgeschlagen"
   },
   "notices": {

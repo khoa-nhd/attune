@@ -10,7 +10,9 @@
     "secureInputWarning": "⚠ Atajos bloqueados por Secure Input",
     "language": "Idioma",
     "autoLanguage": "Automático",
-    "otherLanguages": "Otros idiomas"
+    "otherLanguages": "Otros idiomas",
+    "voiceModelReady": "Your voice model is ready: {{before}} → {{after}}",
+    "voiceModelKept": "Kept your current model: no improvement"
   },
   "sidebar": {
     "general": "General",
@@ -1017,6 +1019,7 @@
     "filePostProcessFailedTitle": "Transcrito sin post proceso",
     "filePostProcessFailed": "El post proceso no terminó, así que la transcripción se guardó tal cual.",
     "fileTranscriptionFailedTitle": "Error al transcribir el archivo",
+    "trainingFailedTitle": "Voice Training Failed",
     "transcriptionFailedTitle": "Error de transcripción"
   },
   "notices": {

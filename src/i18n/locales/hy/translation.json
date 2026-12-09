@@ -10,7 +10,9 @@
     "secureInputWarning": "⚠ Secure Input-ն արգելափակում է դյուրանցումները",
     "language": "Լեզու",
     "autoLanguage": "Ավտոմատ",
-    "otherLanguages": "Այլ լեզուներ"
+    "otherLanguages": "Այլ լեզուներ",
+    "voiceModelReady": "Your voice model is ready: {{before}} → {{after}}",
+    "voiceModelKept": "Kept your current model: no improvement"
   },
   "sidebar": {
     "general": "Ընդհանուր",
@@ -1017,6 +1019,7 @@
     "filePostProcessFailedTitle": "Տառադարձվեց առանց հետմշակման",
     "filePostProcessFailed": "Հետմշակումը չավարտվեց, ուստի տառադարձումը պահպանվեց ինչպես կա։",
     "fileTranscriptionFailedTitle": "Ֆայլի տառադարձումը ձախողվեց",
+    "trainingFailedTitle": "Voice Training Failed",
     "transcriptionFailedTitle": "Տառադարձումը ձախողվեց"
   },
   "notices": {

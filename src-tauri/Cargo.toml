@@ -93,6 +93,8 @@ specta = "=2.0.0-rc.22"
 specta-typescript = "0.0.9"
 tauri-specta = { version = "=2.0.0-rc.21", features = ["derive", "typescript"] }
 tauri-plugin-dialog = "2.6"
+# "Your voice model is ready" when a background training job ends.
+tauri-plugin-notification = "2"
 hf-hub = { git = "https://github.com/cjpais/hf-hub", branch = "cancellable-downloads", features = [
   "tokio",
 ] }
@@ -117,6 +119,7 @@ windows = { version = "0.61.3", features = [
   "Win32_Security",
   "Win32_System_Com_StructuredStorage",
   "Win32_System_DataExchange",
+  "Win32_System_JobObjects",
   "Win32_System_LibraryLoader",
   "Win32_System_Ole",
   "Win32_System_Memory",

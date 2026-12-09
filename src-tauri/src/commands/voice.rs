@@ -8,11 +8,13 @@ use crate::managers::model::ModelManager;
 use crate::managers::transcription::TranscriptionManager;
 use crate::settings::get_settings;
 use crate::voice::corpus::{self, CorpusSentence};
+use crate::voice::history;
 use crate::voice::overview::{build_overview, VoiceOverview};
 use crate::voice::session::{
     PendingSentence, Recorder, SentenceResult, VoiceSession, VOICE_BINDING_ID,
 };
 use crate::voice::store::VoiceSample;
+use crate::voice::trainer::{self, ProbeResult};
 
 /// Drives the shared microphone for the voice flow. Unlike dictation it
 /// shows no overlay, plays no sounds and never pastes.
@@ -152,5 +154,32 @@ pub fn voice_get_overview(app: AppHandle) -> Result<VoiceOverview, String> {
     let recorded = session.recorded_sentence_ids()?;
     let path = corpus::general_path(&app).map_err(|e| e.to_string())?;
     let all = corpus::load_general(&path).map_err(|e| e.to_string())?;
-    Ok(build_overview(session.counts()?, &all, &recorded))
+    let voice_dir = crate::voice::voice_dir(&app).map_err(|e| e.to_string())?;
+    let last = history::last(&voice_dir).map_err(|e| e.to_string())?;
+    Ok(build_overview(session.counts()?, &all, &recorded, last))
+}
+
+/// Checks the machine and estimates training time for the recorded samples.
+/// `Err("uv_missing")` when `uv` isn't installed.
+#[tauri::command]
+#[specta::specta]
+pub async fn voice_probe(app: AppHandle) -> Result<ProbeResult, String> {
+    tauri::async_runtime::spawn_blocking(move || trainer::probe(&app))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Starts training in the background; `tier` is `small_en` or `base_en`.
+/// Progress and the result arrive as `voice-trainer-event`.
+#[tauri::command]
+#[specta::specta]
+pub fn voice_start_training(app: AppHandle, tier: String) -> Result<(), String> {
+    trainer::start(&app, &tier)
+}
+
+/// Asks the running job to stop; it is killed if still running after 10 s.
+#[tauri::command]
+#[specta::specta]
+pub fn voice_cancel_training(app: AppHandle) -> Result<(), String> {
+    trainer::cancel(&app)
 }

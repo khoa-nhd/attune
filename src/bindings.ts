@@ -1092,6 +1092,41 @@ async voiceGetOverview() : Promise<Result<VoiceOverview, string>> {
 }
 },
 /**
+ * Checks the machine and estimates training time for the recorded samples.
+ * `Err("uv_missing")` when `uv` isn't installed.
+ */
+async voiceProbe() : Promise<Result<ProbeResult, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_probe") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Starts training in the background; `tier` is `small_en` or `base_en`.
+ * Progress and the result arrive as `voice-trainer-event`.
+ */
+async voiceStartTraining(tier: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_start_training", { tier }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Asks the running job to stop; it is killed if still running after 10 s.
+ */
+async voiceCancelTraining() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_cancel_training") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Stub implementation for non-macOS platforms
  * Always returns false since laptop detection is macOS-specific
  */
@@ -1131,7 +1166,8 @@ recordingStateEvent: RecordingStateEvent,
 streamPhaseEvent: StreamPhaseEvent,
 streamTextEvent: StreamTextEvent,
 transcriptionCompleteEvent: TranscriptionCompleteEvent,
-transcriptionJob: TranscriptionJob
+transcriptionJob: TranscriptionJob,
+voiceTrainerEvent: TrainerEvent
 }>({
 historyUpdatePayload: "history-update-payload",
 noticesChanged: "notices-changed",
@@ -1139,7 +1175,8 @@ recordingStateEvent: "recording-state-event",
 streamPhaseEvent: "stream-phase-event",
 streamTextEvent: "stream-text-event",
 transcriptionCompleteEvent: "transcription-complete-event",
-transcriptionJob: "transcription-job"
+transcriptionJob: "transcription-job",
+voiceTrainerEvent: "voice-trainer-event"
 })
 
 /** user-defined constants **/
@@ -1405,7 +1442,7 @@ detail: string | null }
 /**
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */
-export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed"
+export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "TrainingFailed"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Handy can't do its job.
@@ -1420,7 +1457,11 @@ export type NoticeLevel =
  * overlay: a file job finishes while the user is doing something else, and
  * `Model` is a switch the user made in Settings or the tray.
  */
-export type NoticeSource = "dictation" | "file" | "model"
+export type NoticeSource = "dictation" | "file" | "model" | 
+/**
+ * A background voice training job.
+ */
+"training"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.
@@ -1460,6 +1501,15 @@ export type PostProcessApiFormat =
  */
 "anthropic"
 export type PostProcessProvider = { id: string; label: string; base_url: string; allow_base_url_edit?: boolean; models_endpoint?: string | null; supports_structured_output?: boolean; api_format?: PostProcessApiFormat }
+export type ProbeResult = { 
+/**
+ * `cuda`, `mps` or `cpu`.
+ */
+device: string; vram_gb: number | null; ram_gb: number; 
+/**
+ * `small_en`, `base_en` or `vocab_only`.
+ */
+tier: string; eta_s: number; needs_download: boolean }
 export type QualityIssue = "silent" | "too_loud" | "too_short" | "too_long" | "mismatch"
 export type QualityVerdict = { verdict: "accept" } | { verdict: "reject"; issue: QualityIssue } | { verdict: "confirm"; issue: QualityIssue }
 /**
@@ -1583,10 +1633,21 @@ export type StreamWorkKind = "transcribing" | "polishing"
  * and `Dark` force one of the two palettes Handy already ships.
  */
 export type Theme = "system" | "light" | "dark"
+export type TrainResult = { gguf_path: string; base_model: string; accuracy_before: number; accuracy_base: number; accuracy_after: number }
+export type TrainStage = "setup" | "download" | "train" | "convert" | "evaluate"
 /**
- * Stub: Task 8 replaces this in place.
+ * One protocol line. Also the payload of the `voice-trainer-event` event.
  */
-export type TrainingRecord = Record<string, never>
+export type TrainerEvent = ({ event: "probe" } & ProbeResult) | { event: "progress"; stage: TrainStage; pct: number; eta_s: number | null; message: string | null } | ({ event: "done" } & TrainResult) | { event: "error"; code: string; message: string }
+export type TrainingRecord = { 
+/**
+ * 1 for the first finished job, then counting up.
+ */
+version: number; 
+/**
+ * The installed model's id; `None` when the old model was kept.
+ */
+model_id: string | null; base_model: string; accuracy_before: number; accuracy_base: number; accuracy_after: number; accepted: boolean; created_at: number }
 export type TranscribeAcceleratorSetting = "auto" | "cpu" | "gpu"
 /**
  * Emitted when a dictation finishes (not on cancel); onboarding uses it to measure speed.

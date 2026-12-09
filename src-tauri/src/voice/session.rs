@@ -155,6 +155,24 @@ impl VoiceSession {
         Ok(store.wav_path(&sample).to_string_lossy().into_owned())
     }
 
+    /// Every sample with its wav path, for a training job.
+    pub fn samples_with_paths(&self) -> Result<Vec<(VoiceSample, std::path::PathBuf)>, String> {
+        let store = self.store()?;
+        Ok(store
+            .samples()
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .map(|s| {
+                let path = store.wav_path(&s);
+                (s, path)
+            })
+            .collect())
+    }
+
+    pub fn mark_trained(&self, ids: &[String]) -> Result<(), String> {
+        self.store()?.mark_trained(ids).map_err(|e| e.to_string())
+    }
+
     pub fn counts(&self) -> Result<super::store::SampleCounts, String> {
         self.store()?.counts().map_err(|e| e.to_string())
     }

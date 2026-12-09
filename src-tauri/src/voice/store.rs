@@ -121,7 +121,6 @@ impl VoiceStore {
         Ok(())
     }
 
-    #[allow(dead_code)] // Used by later tasks.
     pub fn mark_trained(&self, ids: &[String]) -> Result<()> {
         let mut all = self.samples()?;
         for s in all.iter_mut().filter(|s| ids.contains(&s.id)) {

@@ -27,7 +27,15 @@
     "active": true,
     "createUpdaterArtifacts": true,
     "targets": "all",
-    "resources": ["resources/**/*"],
+    "resources": [
+      "resources/**/*",
+      "../trainer/pyproject.toml",
+      "../trainer/uv.lock",
+      "../trainer/.python-version",
+      "../trainer/src/**/*.py",
+      "../trainer/src/attune_trainer/vendored/LICENSE",
+      "../trainer/src/attune_trainer/vendored/VENDORED.md"
+    ],
     "license": "MIT",
     "icon": [
       "icons/32x32.png",

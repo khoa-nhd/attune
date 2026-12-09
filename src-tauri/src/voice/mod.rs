@@ -5,6 +5,7 @@ pub mod packs;
 pub mod quality;
 pub mod session;
 pub mod store;
+pub mod trainer;
 pub mod wer;
 
 use std::path::PathBuf;
