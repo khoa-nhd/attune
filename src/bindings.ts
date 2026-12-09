@@ -1178,7 +1178,8 @@ async voiceGeneratePack(request: PackRequest) : Promise<Result<Pack, string>> {
 }
 },
 /**
- * Installs a previewed pack. Re-validates and forces `source = Generated`.
+ * Installs generated previews only: the source is forced to `Generated`, so this
+ * can't install a Preset, Library or Imported pack. Re-validates server-side.
  */
 async voiceInstallPack(pack: Pack) : Promise<Result<null, string>> {
     try {
@@ -1194,6 +1195,26 @@ async voiceInstallPack(pack: Pack) : Promise<Result<null, string>> {
 async voicePackSentences(id: string) : Promise<Result<PendingSentence[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("voice_pack_sentences", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async voiceLibraryIndex() : Promise<Result<LibraryEntry[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_library_index") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Downloads, verifies and installs a library pack. An installed Library pack
+ * with the same id is replaced; any other pack with that id blocks it.
+ */
+async voiceInstallFromLibrary(id: string) : Promise<Result<Pack, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_install_from_library", { id }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1308,6 +1329,10 @@ spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: bo
  * Ids of enabled domain packs; their terms join `custom_words` at transcription time.
  */
 voice_enabled_packs?: string[]; 
+/**
+ * Overrides the pack library index URL (advanced; no UI).
+ */
+pack_library_url?: string | null; 
 /**
  * Post-processing provider id used by the AI pack generator.
  */
@@ -1491,6 +1516,7 @@ export type LanguageStatus =
  * Auto can't work here; `language` is used instead.
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
+export type LibraryEntry = { id: string; title: string; description: string; terms_count?: number; sentences_count?: number; path: string; sha256: string }
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
 export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean }
 export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null }

@@ -469,6 +469,9 @@ pub struct AppSettings {
     /// Ids of enabled domain packs; their terms join `custom_words` at transcription time.
     #[serde(default)]
     pub voice_enabled_packs: Vec<String>,
+    /// Overrides the pack library index URL (advanced; no UI).
+    #[serde(default)]
+    pub pack_library_url: Option<String>,
     /// Post-processing provider id used by the AI pack generator.
     #[serde(default = "default_pack_generator_provider_id")]
     pub pack_generator_provider_id: String,
@@ -1052,6 +1055,7 @@ pub fn get_default_settings() -> AppSettings {
         log_level: default_log_level(),
         custom_words: Vec::new(),
         voice_enabled_packs: Vec::new(),
+        pack_library_url: None,
         pack_generator_provider_id: default_pack_generator_provider_id(),
         pack_generator_model: default_pack_generator_model(),
         model_unload_timeout: ModelUnloadTimeout::default(),
