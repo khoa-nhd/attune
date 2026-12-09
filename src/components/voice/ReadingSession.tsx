@@ -119,7 +119,14 @@ export const ReadingSession: React.FC<ReadingSessionProps> = ({
     setStatus("processing");
     try {
       const res = await commands.voiceStopSentence(sentences[index]);
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) {
+        // Left while transcribing: the unmount cancel ran before the backend
+        // held this clip, so discard it here.
+        if (res.status === "ok" && res.data.pending_id) {
+          void commands.voiceResolvePending(res.data.pending_id, false);
+        }
+        return;
+      }
       if (res.status === "error") {
         needsCancelRef.current = false;
         setError(errorMessage(res.error));
@@ -148,7 +155,8 @@ export const ReadingSession: React.FC<ReadingSessionProps> = ({
   };
 
   const resolveConfirm = async (keepClip: boolean) => {
-    if (!result?.pending_id) return;
+    if (!result?.pending_id || busyRef.current) return;
+    busyRef.current = true;
     setError(null);
     try {
       const res = await commands.voiceResolvePending(
@@ -174,6 +182,8 @@ export const ReadingSession: React.FC<ReadingSessionProps> = ({
       }
     } catch (e) {
       setError(errorMessage(String(e)));
+    } finally {
+      busyRef.current = false;
     }
   };
 
