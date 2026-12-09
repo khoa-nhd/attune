@@ -1165,6 +1165,78 @@ mod tests {
         assert!(dir.join("src/attune_trainer/cli.py").is_file());
     }
 
+    /// Every dir under trainer/src with .py files must be bundled by the
+    /// Windows map config; the loose files by both configs.
+    #[test]
+    fn bundle_configs_cover_the_trainer_sources() {
+        fn py_dirs(dir: &Path, rel: &str, out: &mut Vec<String>) {
+            let mut has_py = false;
+            for entry in std::fs::read_dir(dir).unwrap().flatten() {
+                let path = entry.path();
+                let name = entry.file_name().to_string_lossy().to_string();
+                if path.is_dir() {
+                    if matches!(name.as_str(), ".venv" | "__pycache__" | "tests") {
+                        continue;
+                    }
+                    py_dirs(&path, &format!("{rel}/{name}"), out);
+                } else if name.ends_with(".py") {
+                    has_py = true;
+                }
+            }
+            if has_py {
+                out.push(rel.to_string());
+            }
+        }
+
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let read = |name: &str| -> serde_json::Value {
+            serde_json::from_str(&std::fs::read_to_string(root.join(name)).unwrap()).unwrap()
+        };
+        let windows = read("tauri.windows.conf.json");
+        let map = windows["bundle"]["resources"].as_object().unwrap();
+
+        let mut dirs = Vec::new();
+        py_dirs(&root.join("../trainer/src"), "", &mut dirs);
+        assert!(!dirs.is_empty());
+        for rel in dirs {
+            let key = format!("../trainer/src{rel}/*.py");
+            let want = format!("_up_/trainer/src{rel}");
+            let value = map
+                .get(&key)
+                .unwrap_or_else(|| panic!("tauri.windows.conf.json lacks {key}"))
+                .as_str()
+                .unwrap();
+            assert!(value.starts_with(&want), "{key} -> {value}, want {want}");
+        }
+
+        let base = read("tauri.conf.json");
+        let base_list: Vec<&str> = base["bundle"]["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|v| v.as_str())
+            .collect();
+        for file in [
+            "pyproject.toml",
+            "uv.lock",
+            ".python-version",
+            "src/attune_trainer/vendored/LICENSE",
+            "src/attune_trainer/vendored/VENDORED.md",
+        ] {
+            let key = format!("../trainer/{file}");
+            assert!(
+                base_list.contains(&key.as_str()),
+                "tauri.conf.json lacks {key}"
+            );
+            let value = map
+                .get(&key)
+                .unwrap_or_else(|| panic!("tauri.windows.conf.json lacks {key}"))
+                .as_str()
+                .unwrap();
+            assert_eq!(value, format!("_up_/trainer/{file}"));
+        }
+    }
+
     #[test]
     fn tiers_map_to_base_models() {
         assert_eq!(

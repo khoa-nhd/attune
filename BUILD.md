@@ -101,7 +101,7 @@ This compiles a release binary and generates platform-specific bundles (deb, rpm
 
 ### Trainer (Python) development setup
 
-The voice trainer lives in `trainer/` and runs through [uv](https://docs.astral.sh/uv/) (install it first, see README). It needs Python 3.11 or 3.12; `trainer/.python-version` pins 3.12 and uv fetches it.
+The voice trainer lives in `trainer/` and runs through [uv](https://docs.astral.sh/uv/) (install it first, see README). It needs Python `>=3.11,<3.13` (`requires-python` in `trainer/pyproject.toml`); `trainer/.python-version` pins `3.12` and uv fetches it.
 
 ```bash
 cd trainer
