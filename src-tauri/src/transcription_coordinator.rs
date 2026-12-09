@@ -764,7 +764,7 @@ fn start(app: &AppHandle, binding_id: &str, hotkey_string: &str) -> bool {
     action.start(app, binding_id, hotkey_string);
     let recording = app
         .try_state::<Arc<AudioRecordingManager>>()
-        .is_some_and(|a| a.is_recording());
+        .is_some_and(|a| a.is_recording_for(binding_id));
     if !recording {
         debug!("Start for '{binding_id}' did not begin recording; staying idle");
     }

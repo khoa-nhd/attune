@@ -84,7 +84,7 @@ pub async fn voice_stop_sentence(
         let session = session(&app)?;
         let recorder = AppRecorder::new(&app);
         if get_settings(&app).selected_model.is_empty() {
-            recorder.rm.cancel_recording();
+            recorder.rm.cancel_recording_for(VOICE_BINDING_ID);
             return Err("no_model".to_string());
         }
         let tm = Arc::clone(&app.state::<Arc<TranscriptionManager>>());
@@ -118,7 +118,10 @@ pub fn voice_resolve_pending(
 #[tauri::command]
 #[specta::specta]
 pub fn voice_cancel_sentence(app: AppHandle) -> Result<(), String> {
-    AppRecorder::new(&app).rm.cancel_recording();
+    AppRecorder::new(&app)
+        .rm
+        .cancel_recording_for(VOICE_BINDING_ID);
+    session(&app)?.clear_pending();
     Ok(())
 }
 

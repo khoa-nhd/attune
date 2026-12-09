@@ -345,6 +345,11 @@ pub enum RecordingState {
     Stopping,
 }
 
+/// Whether `state` is a recording owned by `binding_id`.
+fn recording_belongs_to(state: &RecordingState, binding_id: &str) -> bool {
+    matches!(state, RecordingState::Recording { binding_id: active } if active == binding_id)
+}
+
 #[derive(Clone, Debug)]
 pub enum MicrophoneMode {
     AlwaysOn,
@@ -1425,6 +1430,21 @@ impl AudioRecordingManager {
         self.recording_active.load(Ordering::SeqCst)
     }
 
+    /// Whether a recording owned by `binding_id` is active.
+    pub fn is_recording_for(&self, binding_id: &str) -> bool {
+        recording_belongs_to(&self.state.lock().unwrap(), binding_id)
+    }
+
+    /// Cancels the recording only if `binding_id` owns it, leaving another
+    /// binding's recording (and the cancel generation) untouched.
+    pub fn cancel_recording_for(&self, binding_id: &str) -> bool {
+        if !self.is_recording_for(binding_id) {
+            return false;
+        }
+        self.cancel_recording();
+        true
+    }
+
     /// Cancel any ongoing recording without returning audio samples
     pub fn cancel_recording(&self) {
         self.invalidate_recording_readiness();
@@ -1462,6 +1482,20 @@ impl AudioRecordingManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recording_belongs_only_to_its_binding() {
+        let rec = RecordingState::Recording {
+            binding_id: "transcribe".into(),
+        };
+        assert!(recording_belongs_to(&rec, "transcribe"));
+        assert!(!recording_belongs_to(&rec, "voice_training"));
+        assert!(!recording_belongs_to(&RecordingState::Idle, "transcribe"));
+        assert!(!recording_belongs_to(
+            &RecordingState::Stopping,
+            "transcribe"
+        ));
+    }
 
     // Read only, so running the tests never mutes anything.
     #[cfg(target_os = "macos")]

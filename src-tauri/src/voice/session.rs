@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -16,6 +16,11 @@ pub const SAMPLE_RATE: u32 = 16_000;
 
 /// Error text when dictation (or another take) already holds the microphone.
 pub const ERR_ALREADY_RECORDING: &str = "already_recording";
+
+/// Error text when a session lock was poisoned by a panic elsewhere.
+pub const ERR_UNAVAILABLE: &str = "voice_unavailable";
+
+type PendingMap = HashMap<String, (PendingSentence, Vec<f32>)>;
 
 /// What the session needs from the microphone.
 pub trait Recorder {
@@ -44,7 +49,7 @@ pub struct SentenceResult {
 /// and the clips awaiting the user's confirmation.
 pub struct VoiceSession {
     store: Mutex<VoiceStore>,
-    pending: Mutex<HashMap<String, (PendingSentence, Vec<f32>)>>,
+    pending: Mutex<PendingMap>,
 }
 
 impl VoiceSession {
@@ -53,6 +58,14 @@ impl VoiceSession {
             store: Mutex::new(store),
             pending: Mutex::new(HashMap::new()),
         }
+    }
+
+    fn store(&self) -> Result<MutexGuard<'_, VoiceStore>, String> {
+        self.store.lock().map_err(|_| ERR_UNAVAILABLE.to_string())
+    }
+
+    fn pending(&self) -> Result<MutexGuard<'_, PendingMap>, String> {
+        self.pending.lock().map_err(|_| ERR_UNAVAILABLE.to_string())
     }
 
     pub fn start(&self, recorder: &impl Recorder) -> Result<(), String> {
@@ -88,10 +101,7 @@ impl VoiceSession {
             QualityVerdict::Accept => (Some(self.save(&sentence, &audio)?), None),
             QualityVerdict::Confirm { .. } => {
                 let id = new_pending_id();
-                self.pending
-                    .lock()
-                    .unwrap()
-                    .insert(id.clone(), (sentence, audio));
+                self.pending()?.insert(id.clone(), (sentence, audio));
                 (None, Some(id))
             }
             QualityVerdict::Reject { .. } => (None, None),
@@ -105,13 +115,15 @@ impl VoiceSession {
     }
 
     /// Settles a Confirm clip: keep saves it, otherwise it is dropped.
+    /// Drops every clip awaiting confirmation.
+    pub fn clear_pending(&self) {
+        if let Ok(mut pending) = self.pending.lock() {
+            pending.clear();
+        }
+    }
+
     pub fn resolve(&self, pending_id: &str, keep: bool) -> Result<Option<VoiceSample>, String> {
-        let (sentence, audio) = self
-            .pending
-            .lock()
-            .unwrap()
-            .remove(pending_id)
-            .ok_or("not_found")?;
+        let (sentence, audio) = self.pending()?.remove(pending_id).ok_or("not_found")?;
         if keep {
             self.save(&sentence, &audio).map(Some)
         } else {
@@ -120,9 +132,7 @@ impl VoiceSession {
     }
 
     fn save(&self, sentence: &PendingSentence, audio: &[f32]) -> Result<VoiceSample, String> {
-        self.store
-            .lock()
-            .unwrap()
+        self.store()?
             .add_sample(
                 &sentence.text,
                 audio,
@@ -134,7 +144,7 @@ impl VoiceSession {
     }
 
     pub fn sample_path(&self, sample_id: &str) -> Result<String, String> {
-        let store = self.store.lock().unwrap();
+        let store = self.store()?;
         let sample = store
             .samples()
             .map_err(|e| e.to_string())?
@@ -147,9 +157,7 @@ impl VoiceSession {
     /// Sentence ids that already have a recording.
     pub fn recorded_sentence_ids(&self) -> Result<HashSet<String>, String> {
         Ok(self
-            .store
-            .lock()
-            .unwrap()
+            .store()?
             .samples()
             .map_err(|e| e.to_string())?
             .into_iter()
@@ -229,6 +237,39 @@ mod tests {
             silent: false,
         };
         assert_eq!(s.start(&rec), Err("already_recording".to_string()));
+    }
+
+    #[test]
+    fn clear_pending_drops_confirm_clips() {
+        let (_d, s) = session();
+        let r = s
+            .finish(&FakeRecorder::ok(good_audio()), sentence(), |_| {
+                Ok("completely different words here".into())
+            })
+            .unwrap();
+        s.clear_pending();
+        assert!(s.resolve(&r.pending_id.unwrap(), true).is_err());
+    }
+
+    #[test]
+    fn poisoned_locks_return_errors_instead_of_panicking() {
+        let (_d, s) = session();
+        let s = std::sync::Arc::new(s);
+        let s2 = s.clone();
+        let _ = std::thread::spawn(move || {
+            let _a = s2.store.lock().unwrap();
+            let _b = s2.pending.lock().unwrap();
+            panic!("poison");
+        })
+        .join();
+        assert_eq!(s.resolve("x", true), Err("voice_unavailable".to_string()));
+        assert!(s.sample_path("x").is_err());
+        assert!(s.recorded_sentence_ids().is_err());
+        s.clear_pending();
+        let r = s.finish(&FakeRecorder::ok(good_audio()), sentence(), |_| {
+            Ok("one two three four five".into())
+        });
+        assert_eq!(r, Err("voice_unavailable".to_string()));
     }
 
     #[test]
