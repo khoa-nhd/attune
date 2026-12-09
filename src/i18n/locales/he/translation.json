@@ -191,6 +191,25 @@
         "generic": "Training failed."
       },
       "cancelling": "Cancelling..."
+    },
+    "corrections": {
+      "promptLabel": "Train with your corrections",
+      "prompt": "You fixed {{count}} sentences. Train more with them?",
+      "trainNow": "Train now",
+      "later": "Later",
+      "chip": "Corrections ready to train",
+      "correct": "Correct",
+      "textLabel": "Corrected text",
+      "save": "Save correction",
+      "cancel": "Cancel",
+      "saved": "Saved as a training sample",
+      "errors": {
+        "audioMissing": "This recording was already deleted. Turn on recording retention to learn from corrections.",
+        "badText": "Enter the corrected text, up to 500 characters.",
+        "silent": "This recording is too quiet to learn from.",
+        "tooLoud": "This recording is distorted, so it can't be used.",
+        "unknown": "Couldn't save the correction. Please try again."
+      }
     }
   },
   "onboarding": {

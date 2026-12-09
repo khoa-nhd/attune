@@ -4,10 +4,12 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::audio_toolkit::VadPolicy;
 use crate::managers::audio::AudioRecordingManager;
+use crate::managers::history::HistoryManager;
 use crate::managers::model::ModelManager;
 use crate::managers::transcription::TranscriptionManager;
 use crate::settings::get_settings;
 use crate::voice::corpus::{self, CorpusSentence};
+use crate::voice::corrections;
 use crate::voice::generator::{self, PackRequest};
 use crate::voice::history;
 use crate::voice::overview::{build_overview, VoiceOverview};
@@ -157,13 +159,54 @@ pub fn voice_get_overview(app: AppHandle) -> Result<VoiceOverview, String> {
     let voice_dir = crate::voice::voice_dir(&app).map_err(|e| e.to_string())?;
     let last = history::last(&voice_dir).map_err(|e| e.to_string())?;
     let packs = pack_summaries(&app, &session)?;
+    let counts = session.counts()?;
+    let show_prompt = corrections::should_prompt(
+        counts.untrained_corrections,
+        get_settings(&app).correction_prompt_snoozed_until,
+        chrono::Utc::now().timestamp(),
+    );
     Ok(build_overview(
-        session.counts()?,
+        counts,
         all,
         &recorded,
         packs,
         last,
+        show_prompt,
     ))
+}
+
+/// Saves a corrected history entry as a training sample (source Correction).
+/// Errors: `not_found`, `audio_missing`, `bad_text`, `silent`, `too_loud`.
+#[tauri::command]
+#[specta::specta]
+pub async fn voice_save_correction(
+    app: AppHandle,
+    history_id: i64,
+    corrected_text: String,
+) -> Result<VoiceSample, String> {
+    let hm = Arc::clone(&app.state::<Arc<HistoryManager>>());
+    let entry = hm
+        .get_entry_by_id(history_id)
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or("not_found")?;
+    let wav = hm.get_audio_file_path(&entry.file_name);
+    tauri::async_runtime::spawn_blocking(move || {
+        corrections::save(&*session(&app)?, history_id, &wav, &corrected_text)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Hides the "train more?" prompt for a week.
+#[tauri::command]
+#[specta::specta]
+pub fn voice_snooze_correction_prompt(app: AppHandle) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    settings.correction_prompt_snoozed_until =
+        Some(chrono::Utc::now().timestamp() + corrections::SNOOZE_SECS);
+    crate::settings::write_settings(&app, settings);
+    Ok(())
 }
 
 /// Checks the machine and estimates training time for the recorded samples.

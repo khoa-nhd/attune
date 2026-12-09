@@ -3,14 +3,16 @@ import { getVersion } from "@tauri-apps/api/app";
 
 import ModelSelector from "../model-selector";
 import UpdateChecker from "../update-checker";
+import CorrectionChip from "./CorrectionChip";
 import NoticeChip from "./NoticeChip";
 import TranscriptionStatus from "./TranscriptionStatus";
 
 interface FooterProps {
   onShowHistory: () => void;
+  onShowVoice: () => void;
 }
 
-const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
+const Footer: React.FC<FooterProps> = ({ onShowHistory, onShowVoice }) => {
   const [version, setVersion] = useState("");
 
   useEffect(() => {
@@ -43,6 +45,7 @@ const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
             {/* eslint-disable-next-line i18next/no-literal-string */}
             <span>v{version}</span>
           </div>
+          <CorrectionChip onShowVoice={onShowVoice} />
           <NoticeChip />
         </div>
       </div>

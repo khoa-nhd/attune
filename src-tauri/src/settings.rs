@@ -478,6 +478,9 @@ pub struct AppSettings {
     /// Model used by the AI pack generator.
     #[serde(default = "default_pack_generator_model")]
     pub pack_generator_model: String,
+    /// Unix time until which the "train more with your corrections" prompt is hidden.
+    #[serde(default)]
+    pub correction_prompt_snoozed_until: Option<i64>,
     #[serde(default)]
     pub model_unload_timeout: ModelUnloadTimeout,
     #[serde(default = "default_word_correction_threshold")]
@@ -1058,6 +1061,7 @@ pub fn get_default_settings() -> AppSettings {
         pack_library_url: None,
         pack_generator_provider_id: default_pack_generator_provider_id(),
         pack_generator_model: default_pack_generator_model(),
+        correction_prompt_snoozed_until: None,
         model_unload_timeout: ModelUnloadTimeout::default(),
         word_correction_threshold: default_word_correction_threshold(),
         history_limit: default_history_limit(),

@@ -169,6 +169,40 @@ impl VoiceSession {
             .collect())
     }
 
+    /// Stores a correction clip, replacing the earlier one with the same key.
+    pub fn replace_correction(
+        &self,
+        key: &str,
+        text: &str,
+        audio: &[f32],
+    ) -> Result<VoiceSample, String> {
+        let store = self.store()?;
+        let sample = store
+            .add_sample(
+                text,
+                audio,
+                SampleSource::Correction,
+                Split::Train,
+                Some(key),
+            )
+            .map_err(|e| e.to_string())?;
+        let old: Vec<String> = store
+            .samples()
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .filter(|s| {
+                s.source == SampleSource::Correction
+                    && s.sentence_id.as_deref() == Some(key)
+                    && s.id != sample.id
+            })
+            .map(|s| s.id)
+            .collect();
+        for id in old {
+            store.remove_sample(&id).map_err(|e| e.to_string())?;
+        }
+        Ok(sample)
+    }
+
     pub fn mark_trained(&self, ids: &[String]) -> Result<(), String> {
         self.store()?.mark_trained(ids).map_err(|e| e.to_string())
     }

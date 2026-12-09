@@ -843,6 +843,8 @@ pub fn run(cli_args: CliArgs) {
             commands::voice::voice_sample_path,
             commands::voice::voice_next_general_batch,
             commands::voice::voice_get_overview,
+            commands::voice::voice_save_correction,
+            commands::voice::voice_snooze_correction_prompt,
             commands::voice::voice_probe,
             commands::voice::voice_start_training,
             commands::voice::voice_cancel_training,

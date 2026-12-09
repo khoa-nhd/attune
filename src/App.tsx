@@ -85,6 +85,7 @@ function App() {
   const [currentSection, setCurrentSection] =
     useState<SidebarSection>("general");
   const showHistory = useCallback(() => setCurrentSection("history"), []);
+  const showVoice = useCallback(() => setCurrentSection("voice"), []);
   const { settings, updateSetting } = useSettings();
   const direction = getLanguageDirection(i18n.language);
   const refreshAudioDevices = useSettingsStore(
@@ -366,7 +367,7 @@ function App() {
           </div>
         </div>
         {/* Fixed footer at bottom */}
-        <Footer onShowHistory={showHistory} />
+        <Footer onShowHistory={showHistory} onShowVoice={showVoice} />
         <FileDropOverlay onDropped={showHistory} />
       </div>
     );

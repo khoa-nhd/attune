@@ -17,6 +17,8 @@ pub struct VoiceOverview {
     pub can_train: bool,
     pub packs: Vec<PackSummary>,
     pub last_training: Option<TrainingRecord>,
+    /// 20+ untrained corrections and the prompt isn't snoozed.
+    pub show_correction_prompt: bool,
 }
 
 pub fn can_train(counts: &SampleCounts) -> bool {
@@ -29,6 +31,7 @@ pub fn build_overview(
     recorded_ids: &HashSet<String>,
     packs: Vec<PackSummary>,
     last_training: Option<TrainingRecord>,
+    show_correction_prompt: bool,
 ) -> VoiceOverview {
     VoiceOverview {
         can_train: can_train(&counts),
@@ -36,6 +39,7 @@ pub fn build_overview(
         general_done: corpus::general_done(corpus, recorded_ids),
         packs,
         last_training,
+        show_correction_prompt,
     }
 }
 
@@ -61,7 +65,7 @@ mod tests {
 
     #[test]
     fn overview_for_empty_profile() {
-        let o = build_overview(counts(0, 0), &[], &HashSet::new(), vec![], None);
+        let o = build_overview(counts(0, 0), &[], &HashSet::new(), vec![], None, false);
         assert!(!o.general_done && !o.can_train);
         assert!(o.packs.is_empty() && o.last_training.is_none());
     }
@@ -78,10 +82,10 @@ mod tests {
             .collect();
         let recorded: HashSet<String> = corpus.iter().map(|s| s.id.clone()).collect();
         assert!(corpus::general_done(&corpus, &recorded));
-        let o = build_overview(counts(48, 12), &corpus, &recorded, vec![], None);
+        let o = build_overview(counts(48, 12), &corpus, &recorded, vec![], None, false);
         assert!(o.general_done && o.can_train);
         let partial: HashSet<String> = corpus.iter().take(20).map(|s| s.id.clone()).collect();
-        let o = build_overview(counts(8, 12), &corpus, &partial, vec![], None);
+        let o = build_overview(counts(8, 12), &corpus, &partial, vec![], None, false);
         assert!(!o.general_done && !o.can_train);
     }
 }

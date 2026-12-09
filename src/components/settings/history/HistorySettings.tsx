@@ -13,6 +13,7 @@ import {
   FileAudio,
   FilePlus,
   FolderOpen,
+  Pencil,
   RotateCcw,
   Star,
   Trash2,
@@ -27,6 +28,7 @@ import {
   type HistoryUpdatePayload,
 } from "@/bindings";
 import { useOsType } from "@/hooks/useOsType";
+import { useVoiceStore } from "@/stores/voiceStore";
 import {
   useTranscriptionJobsStore,
   type ActiveJobStatus,
@@ -63,6 +65,14 @@ const IconButton: React.FC<{
 );
 
 const PAGE_SIZE = 30;
+
+// Error codes of `voice_save_correction` that have their own text.
+const CORRECTION_ERRORS: Record<string, string> = {
+  audio_missing: "voice.corrections.errors.audioMissing",
+  bad_text: "voice.corrections.errors.badText",
+  silent: "voice.corrections.errors.silent",
+  too_loud: "voice.corrections.errors.tooLoud",
+};
 
 // Long text folds to this many lines until "Show more".
 const FOLDED_LINES = 4;
@@ -404,6 +414,15 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const textRef = useRef<HTMLParagraphElement>(null);
+  const refreshVoice = useVoiceStore((state) => state.refreshOverview);
+  // Inline "correct this transcription" editor.
+  const [correcting, setCorrecting] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [savingCorrection, setSavingCorrection] = useState(false);
+  const [correctionMessage, setCorrectionMessage] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   // Queued or being transcribed in the background.
   const retrying = job !== undefined;
@@ -442,6 +461,39 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
 
     setShowCopied(true);
     setTimeout(() => setShowCopied(false), 2000);
+  };
+
+  const startCorrecting = () => {
+    setDraft(entry.transcription_text);
+    setCorrectionMessage(null);
+    setCorrecting(true);
+  };
+
+  const saveCorrection = async () => {
+    setSavingCorrection(true);
+    try {
+      const res = await commands.voiceSaveCorrection(entry.id, draft);
+      if (res.status === "ok") {
+        setCorrecting(false);
+        setCorrectionMessage({
+          ok: true,
+          text: t("voice.corrections.saved"),
+        });
+        void refreshVoice();
+      } else {
+        const key =
+          CORRECTION_ERRORS[res.error] ?? "voice.corrections.errors.unknown";
+        setCorrectionMessage({ ok: false, text: t(key) });
+      }
+    } catch (error) {
+      console.error("Failed to save correction:", error);
+      setCorrectionMessage({
+        ok: false,
+        text: t("voice.corrections.errors.unknown"),
+      });
+    } finally {
+      setSavingCorrection(false);
+    }
   };
 
   const handleDeleteEntry = async () => {
@@ -490,6 +542,13 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
             ) : (
               <Copy width={16} height={16} />
             )}
+          </IconButton>
+          <IconButton
+            onClick={startCorrecting}
+            disabled={!hasTranscription || retrying || correcting}
+            title={t("voice.corrections.correct")}
+          >
+            <Pencil width={16} height={16} />
           </IconButton>
           <IconButton
             onClick={onToggleSaved}
@@ -579,6 +638,44 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
           </button>
         )}
       </div>
+
+      {correcting && (
+        <div className="flex flex-col gap-2">
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            aria-label={t("voice.corrections.textLabel")}
+            rows={3}
+            maxLength={500}
+            className="w-full rounded-md border border-line bg-background p-2 text-sm select-text cursor-text"
+          />
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => void saveCorrection()}
+              disabled={savingCorrection || draft.trim().length === 0}
+            >
+              {t("voice.corrections.save")}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setCorrecting(false)}
+              disabled={savingCorrection}
+            >
+              {t("voice.corrections.cancel")}
+            </Button>
+          </div>
+        </div>
+      )}
+      {correctionMessage && (
+        <p
+          role={correctionMessage.ok ? "status" : "alert"}
+          className={`text-sm ${correctionMessage.ok ? "text-ink-3" : "text-warning"}`}
+        >
+          {correctionMessage.text}
+        </p>
+      )}
 
       <AudioPlayer onLoadRequest={handleLoadAudio} className="w-full" />
     </div>

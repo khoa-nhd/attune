@@ -1,4 +1,5 @@
 pub mod corpus;
+pub mod corrections;
 pub mod generator;
 pub mod history;
 pub mod library;

@@ -1092,6 +1092,29 @@ async voiceGetOverview() : Promise<Result<VoiceOverview, string>> {
 }
 },
 /**
+ * Saves a corrected history entry as a training sample (source Correction).
+ * Errors: `not_found`, `audio_missing`, `bad_text`, `silent`, `too_loud`.
+ */
+async voiceSaveCorrection(historyId: number, correctedText: string) : Promise<Result<VoiceSample, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_save_correction", { historyId, correctedText }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Hides the "train more?" prompt for a week.
+ */
+async voiceSnoozeCorrectionPrompt() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_snooze_correction_prompt") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Checks the machine and estimates training time for the recorded samples.
  * `Err("uv_missing")` when `uv` isn't installed.
  */
@@ -1352,7 +1375,11 @@ pack_generator_provider_id?: string;
 /**
  * Model used by the AI pack generator.
  */
-pack_generator_model?: string; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+pack_generator_model?: string; 
+/**
+ * Unix time until which the "train more with your corrections" prompt is hidden.
+ */
+correction_prompt_snoozed_until?: number | null; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -1816,7 +1843,11 @@ export type TranscriptionOutcome =
 "failed"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
 export type VadBackend = "silero" | "earshot"
-export type VoiceOverview = { counts: SampleCounts; general_done: boolean; can_train: boolean; packs: PackSummary[]; last_training: TrainingRecord | null }
+export type VoiceOverview = { counts: SampleCounts; general_done: boolean; can_train: boolean; packs: PackSummary[]; last_training: TrainingRecord | null; 
+/**
+ * 20+ untrained corrections and the prompt isn't snoozed.
+ */
+show_correction_prompt: boolean }
 export type VoiceSample = { id: string; sentence_id: string | null; text: string; wav_file: string; source: SampleSource; split: Split; recorded_at: number; trained: boolean }
 export type WindowsMicrophonePermissionStatus = { supported: boolean; overall_access: PermissionAccess; device_access: PermissionAccess; app_access: PermissionAccess; desktop_app_access: PermissionAccess }
 

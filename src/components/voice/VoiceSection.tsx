@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";
 import { commands, type PendingSentence } from "@/bindings";
@@ -6,6 +6,7 @@ import { useVoiceStore } from "@/stores/voiceStore";
 import { SettingsGroup } from "../ui/SettingsGroup";
 import { Button } from "../ui/Button";
 import { ReadingSession } from "./ReadingSession";
+import { CorrectionPrompt } from "./CorrectionPrompt";
 import { TrainingPanel } from "./TrainingPanel";
 import { PackList } from "./PackList";
 import { PackCreator } from "./PackCreator";
@@ -19,6 +20,9 @@ export const VoiceSection: React.FC = () => {
   const refreshOverview = useVoiceStore((s) => s.refreshOverview);
   const [sentences, setSentences] = useState<PendingSentence[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const trainingRef = useRef<HTMLDivElement>(null);
+  const scrollToTraining = () =>
+    trainingRef.current?.scrollIntoView?.({ behavior: "smooth" });
 
   useEffect(() => {
     void refreshOverview();
@@ -117,7 +121,12 @@ export const VoiceSection: React.FC = () => {
           </div>
         </SettingsGroup>
       )}
-      {!isEmpty && <TrainingPanel onRecordMore={startGeneral} />}
+      <CorrectionPrompt onTrainNow={scrollToTraining} />
+      {!isEmpty && (
+        <div ref={trainingRef}>
+          <TrainingPanel onRecordMore={startGeneral} />
+        </div>
+      )}
       {error && (
         <p className="text-sm text-warning" role="alert">
           {error}
