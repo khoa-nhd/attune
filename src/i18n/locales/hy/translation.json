@@ -75,6 +75,55 @@
       "voice_unavailable": "Voice training is unavailable right now.",
       "not_found": "That recording could not be found.",
       "unknown": "Something went wrong: {{error}}"
+    },
+    "training": {
+      "title": "Training",
+      "recordMore_one": "Record {{count}} more sentence",
+      "recordMore_other": "Record {{count}} more sentences",
+      "recordMoreButton": "Record sentences",
+      "uvMissing": "Training needs a small tool called uv. Run this command in a terminal, then check again.",
+      "checkAgain": "Check again",
+      "probeFailed": "Couldn't check this computer for training.",
+      "vocabOnly": "This computer can only use word lists (packs), so voice training isn't available here.",
+      "device": "Device: {{device}}",
+      "tiers": {
+        "small_en": "Model: Small (best accuracy)",
+        "base_en": "Model: Base (faster)"
+      },
+      "eta": "About ~{{minutes}} min",
+      "start": "Start training",
+      "useLighter": "Use the lighter model (faster)",
+      "cancel": "Cancel",
+      "stages": {
+        "setup": "Getting ready...",
+        "download": "Downloading the base model...",
+        "train": "Learning your voice...",
+        "convert": "Converting the model...",
+        "evaluate": "Checking the results..."
+      },
+      "score": {
+        "before": "Before",
+        "base": "Base model",
+        "after": "After"
+      },
+      "result": {
+        "using": "Now using your voice model",
+        "kept": "Kept your current model",
+        "installed": "Installed: pick it in Models"
+      },
+      "errors": {
+        "no_model": "Download or select a speech model in Models first.",
+        "not_enough_samples": "Record a few more sentences first.",
+        "training_running": "Training is already running.",
+        "bad_tier": "This computer can't train that model size.",
+        "out_of_memory": "This computer ran out of memory. Try the lighter model.",
+        "base_model_download_failed": "Couldn't download the base model. Check your connection and try again.",
+        "convert_failed": "Couldn't convert the trained model.",
+        "eval_failed": "Couldn't score the new model.",
+        "uv_env_failed": "Couldn't set up the training tools.",
+        "internal": "Training hit an unexpected problem.",
+        "generic": "Training failed."
+      }
     }
   },
   "onboarding": {

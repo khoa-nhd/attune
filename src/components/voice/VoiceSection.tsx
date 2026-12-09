@@ -6,6 +6,7 @@ import { useVoiceStore } from "@/stores/voiceStore";
 import { SettingsGroup } from "../ui/SettingsGroup";
 import { Button } from "../ui/Button";
 import { ReadingSession } from "./ReadingSession";
+import { TrainingPanel } from "./TrainingPanel";
 
 export const VoiceSection: React.FC = () => {
   const { t } = useTranslation();
@@ -98,6 +99,7 @@ export const VoiceSection: React.FC = () => {
           </div>
         </SettingsGroup>
       )}
+      {!isEmpty && <TrainingPanel onRecordMore={startGeneral} />}
       {error && (
         <p className="text-sm text-warning" role="alert">
           {error}
