@@ -213,6 +213,15 @@ pub fn voice_list_packs(app: AppHandle) -> Result<Vec<PackSummary>, String> {
     pack_summaries(&app, &session)
 }
 
+/// Trims the generator model name; it must be 1 to 200 characters.
+fn validate_generator_model(model: &str) -> Result<String, &'static str> {
+    let model = model.trim();
+    if model.is_empty() || model.chars().count() > 200 {
+        return Err("bad_request");
+    }
+    Ok(model.to_string())
+}
+
 /// Chooses the provider and model the AI pack generator uses. The provider
 /// must be one of the post-processing providers, whose keys it reuses.
 #[tauri::command]
@@ -231,7 +240,7 @@ pub fn voice_set_pack_generator(
         return Err("provider_missing".to_string());
     }
     settings.pack_generator_provider_id = provider_id;
-    settings.pack_generator_model = model.trim().to_string();
+    settings.pack_generator_model = validate_generator_model(&model).map_err(String::from)?;
     crate::settings::write_settings(&app, settings);
     Ok(())
 }
@@ -328,4 +337,32 @@ pub fn voice_pack_sentences(app: AppHandle, id: String) -> Result<Vec<PendingSen
         .remove(&id)
         .unwrap_or_default();
     Ok(packs::pending_sentences(&pack, &recorded))
+}
+
+#[cfg(test)]
+mod generator_model_tests {
+    use super::validate_generator_model;
+
+    #[test]
+    fn trims_and_accepts() {
+        assert_eq!(
+            validate_generator_model("  llama3.2:3b ").unwrap(),
+            "llama3.2:3b"
+        );
+    }
+
+    #[test]
+    fn rejects_empty_and_blank() {
+        assert_eq!(validate_generator_model(""), Err("bad_request"));
+        assert_eq!(validate_generator_model("   "), Err("bad_request"));
+    }
+
+    #[test]
+    fn rejects_too_long() {
+        assert!(validate_generator_model(&"a".repeat(200)).is_ok());
+        assert_eq!(
+            validate_generator_model(&"a".repeat(201)),
+            Err("bad_request")
+        );
+    }
 }

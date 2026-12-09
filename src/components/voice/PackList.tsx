@@ -19,6 +19,7 @@ export const PackList: React.FC<PackListProps> = ({
 }) => {
   const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
 
   const run = async (
     action: () => Promise<{ status: string; error?: string }>,
@@ -93,15 +94,37 @@ export const PackList: React.FC<PackListProps> = ({
           >
             {t("voice.packs.export")}
           </Button>
-          {pack.source !== "preset" && (
-            <Button
-              size="sm"
-              variant="danger-ghost"
-              onClick={() => void run(() => commands.voiceRemovePack(pack.id))}
-            >
-              {t("voice.packs.remove")}
-            </Button>
-          )}
+          {pack.source !== "preset" &&
+            (confirming === pack.id ? (
+              <span className="flex items-center gap-2 text-sm">
+                {t("voice.packs.removeConfirm")}
+                <Button
+                  size="sm"
+                  variant="danger-ghost"
+                  onClick={() => {
+                    setConfirming(null);
+                    void run(() => commands.voiceRemovePack(pack.id));
+                  }}
+                >
+                  {t("voice.packs.yes")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setConfirming(null)}
+                >
+                  {t("voice.packs.no")}
+                </Button>
+              </span>
+            ) : (
+              <Button
+                size="sm"
+                variant="danger-ghost"
+                onClick={() => setConfirming(pack.id)}
+              >
+                {t("voice.packs.remove")}
+              </Button>
+            ))}
         </div>
       ))}
       <div className="p-4 flex items-center gap-3">

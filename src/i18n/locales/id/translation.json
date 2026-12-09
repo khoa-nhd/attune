@@ -66,14 +66,17 @@
         "regenerate": "Regenerate",
         "save": "Save",
         "terms": "Terms",
-        "sentences": "Sentences ({{count}})"
+        "sentences": "Sentences ({{count}})",
+        "providerHost": "{{host}}"
       },
       "settings": {
         "provider": "Provider",
         "apiKey": "API key",
         "apiKeyPlaceholder": "Stored in your post-processing settings",
         "model": "Model",
-        "privacy": "Only your topic and description are sent. Your voice never leaves this computer."
+        "privacy": "Only your topic and description are sent. Your voice never leaves this computer.",
+        "modelRequired": "Enter a model name to use this provider.",
+        "saveFailed": "Couldn't save the generator settings: {{error}}"
       },
       "library": {
         "browse": "Browse library",
@@ -102,7 +105,10 @@
         "hash_mismatch": "The downloaded pack failed its integrity check. Try again.",
         "invalid_pack": "That pack file isn't valid.",
         "unknown": "Something went wrong: {{error}}"
-      }
+      },
+      "removeConfirm": "Remove this pack?",
+      "yes": "Yes",
+      "no": "No"
     },
     "session": {
       "progress": "{{current}} / {{total}}",

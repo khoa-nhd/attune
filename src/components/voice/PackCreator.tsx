@@ -27,11 +27,23 @@ export const PackCreator: React.FC<PackCreatorProps> = ({ onInstalled }) => {
 
   const providerId =
     settings?.pack_generator_provider_id ?? DEFAULT_GENERATOR_PROVIDER;
-  const providerName =
-    providerId === DEFAULT_GENERATOR_PROVIDER
-      ? t("voice.packs.creator.local")
-      : (settings?.post_process_providers?.find((p) => p.id === providerId)
-          ?.label ?? providerId);
+  const provider = settings?.post_process_providers?.find(
+    (p) => p.id === providerId,
+  );
+  let providerName = provider?.label ?? providerId;
+  if (providerId === DEFAULT_GENERATOR_PROVIDER) {
+    let host = "";
+    try {
+      host = new URL(provider?.base_url ?? "").hostname;
+    } catch {
+      /* keep the label */
+    }
+    if (host === "localhost" || host === "127.0.0.1") {
+      providerName = t("voice.packs.creator.local");
+    } else if (host) {
+      providerName = t("voice.packs.creator.providerHost", { host });
+    }
+  }
 
   const topicOk = topic.trim().length >= 2;
 

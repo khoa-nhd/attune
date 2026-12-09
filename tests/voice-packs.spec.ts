@@ -7,6 +7,8 @@ interface MockOpts {
   libraryError?: boolean;
   libraryInstallError?: string;
   dialogPath?: string | null;
+  customBaseUrl?: string;
+  setGeneratorError?: string;
 }
 
 const PACKS = [
@@ -47,21 +49,29 @@ async function mockTauri(page: Page, opts: MockOpts = {}) {
         })),
         source: "generated",
       };
+      const gen = { provider: "custom", model: "llama3.2:3b" };
       const handlers: Record<string, (args: any) => any> = {
+        voice_set_pack_generator: (a) => {
+          if (o.setGeneratorError) throw o.setGeneratorError;
+          gen.provider = a.providerId;
+          gen.model = a.model;
+          return null;
+        },
         get_app_settings: () => ({
           onboarding_completed: true,
           selected_model: "mock",
           debug_mode: false,
           post_process_enabled: false,
           app_language: "en",
-          pack_generator_provider_id: "custom",
-          pack_generator_model: "llama3.2:3b",
+          pack_generator_provider_id: gen.provider,
+          pack_generator_model: gen.model,
           post_process_providers: [
             {
               id: "custom",
               label: "Custom",
-              base_url: "http://localhost:11434/v1",
+              base_url: o.customBaseUrl ?? "http://localhost:11434/v1",
             },
+            { id: "groq", label: "Groq", base_url: "https://api.groq.com/v1" },
             {
               id: "openai",
               label: "OpenAI",
@@ -69,7 +79,7 @@ async function mockTauri(page: Page, opts: MockOpts = {}) {
             },
           ],
           post_process_api_keys: {},
-          post_process_models: {},
+          post_process_models: { openai: "gpt-4o-mini" },
         }),
         get_default_settings: () => ({}),
         get_retired_models: () => [],
@@ -196,6 +206,91 @@ test.describe("Voice packs", () => {
     expect(set[0].args).toEqual({ id: "preset-web", enabled: true });
     // Only the generated pack can be removed.
     await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(1);
+  });
+
+  test("Remove asks first; No keeps the pack, Yes removes it", async ({
+    page,
+  }) => {
+    await mockTauri(page, { generalDone: true });
+    await openVoice(page);
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await expect(page.getByText("Remove this pack?")).toBeVisible();
+    expect(await calls(page, "voice_remove_pack")).toHaveLength(0);
+    await page.getByRole("button", { name: "No", exact: true }).click();
+    await expect(page.getByText("Remove this pack?")).toHaveCount(0);
+    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    await page.getByRole("button", { name: "Yes" }).click();
+    const rm = await calls(page, "voice_remove_pack");
+    expect(rm[0].args).toEqual({ id: "my-k8s" });
+  });
+
+  test("a remote custom provider shows its host, not Ollama", async ({
+    page,
+  }) => {
+    await mockTauri(page, {
+      generalDone: true,
+      customBaseUrl: "https://llm.example.com/v1",
+    });
+    await openVoice(page);
+    await expect(page.getByText("llm.example.com")).toBeVisible();
+    await expect(page.getByText("On this computer (Ollama)")).toHaveCount(0);
+  });
+
+  test("changing provider and model saves them; an empty model does not", async ({
+    page,
+  }) => {
+    await mockTauri(page, { generalDone: true });
+    await openVoice(page);
+    await page.getByRole("button", { name: "Change provider" }).click();
+    await page.locator("button[aria-expanded]").click();
+    await page.getByRole("button", { name: "OpenAI", exact: true }).click();
+    // Switching fills the provider's configured model.
+    await expect(page.getByLabel("Model")).toHaveValue("gpt-4o-mini");
+    let set = await calls(page, "voice_set_pack_generator");
+    expect(set).toHaveLength(1);
+    expect(set[0].args).toEqual({ providerId: "openai", model: "gpt-4o-mini" });
+
+    await page.getByLabel("Model").fill("gpt-4o");
+    await page.getByLabel("Model").blur();
+    set = await calls(page, "voice_set_pack_generator");
+    expect(set).toHaveLength(2);
+    expect(set[1].args).toEqual({ providerId: "openai", model: "gpt-4o" });
+
+    await page.getByLabel("Model").fill("   ");
+    await page.getByLabel("Model").blur();
+    expect(await calls(page, "voice_set_pack_generator")).toHaveLength(2);
+    await expect(page.getByText(/Enter a model name/)).toBeVisible();
+  });
+
+  test("a provider without a known model needs one typed first", async ({
+    page,
+  }) => {
+    await mockTauri(page, { generalDone: true });
+    await openVoice(page);
+    await page.getByRole("button", { name: "Change provider" }).click();
+    await page.locator("button[aria-expanded]").click();
+    await page.getByRole("button", { name: "Groq", exact: true }).click();
+    await expect(page.getByLabel("Model")).toHaveValue("");
+    await expect(page.getByText(/Enter a model name/)).toBeVisible();
+    expect(await calls(page, "voice_set_pack_generator")).toHaveLength(0);
+    await page.getByLabel("Model").fill("mixtral");
+    await page.getByLabel("Model").blur();
+    const set = await calls(page, "voice_set_pack_generator");
+    expect(set[0].args).toEqual({ providerId: "groq", model: "mixtral" });
+  });
+
+  test("a failed settings save shows an inline error", async ({ page }) => {
+    await mockTauri(page, {
+      generalDone: true,
+      setGeneratorError: "bad_request",
+    });
+    await openVoice(page);
+    await page.getByRole("button", { name: "Change provider" }).click();
+    await page.getByLabel("Model").fill("other");
+    await page.getByLabel("Model").blur();
+    await expect(
+      page.getByRole("alert").filter({ hasText: /save/i }),
+    ).toBeVisible();
   });
 
   test("generate shows a 30 sentence preview and Save installs", async ({
