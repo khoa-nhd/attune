@@ -7,6 +7,7 @@ use futures_util::{Stream, StreamExt};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use specta::Type;
+use std::sync::Mutex;
 use std::time::Duration;
 use tauri::AppHandle;
 
@@ -70,23 +71,71 @@ pub fn parse_index(json: &str) -> Result<LibraryIndex> {
 }
 
 /// Resolves `path` against the directory of `index_url`. Only plain relative
-/// `.json` paths are allowed.
+/// `.json` paths are allowed: every segment is `[A-Za-z0-9._-]+`, never `.` or
+/// `..`, so encoded tricks such as `%2e%2e` are rejected too.
 pub fn resolve_url(index_url: &str, path: &str) -> Result<String> {
-    let bad = path.is_empty()
-        || path.starts_with('/')
-        || path.contains(['\\', '?', '#', ':'])
-        || !path.ends_with(".json")
-        || path.split('/').any(|seg| seg == ".." || seg.is_empty());
-    if bad {
+    let segment_ok = |seg: &str| {
+        !seg.is_empty()
+            && seg != "."
+            && seg != ".."
+            && seg
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+    };
+    if !path.ends_with(".json") || !path.split('/').all(segment_ok) {
         bail!("unsafe library path: {path}");
     }
     if !index_url.contains("://") {
         bail!("index url has no scheme");
     }
-    let Some(slash) = index_url.rfind('/') else {
+    // Drop any query or fragment before taking the directory.
+    let clean = index_url.split(['?', '#']).next().unwrap_or(index_url);
+    let Some(slash) = clean.rfind('/') else {
         bail!("index url has no directory");
     };
-    Ok(format!("{}/{}", &index_url[..slash], path))
+    Ok(format!("{}/{}", &clean[..slash], path))
+}
+
+/// Whether a URL may be fetched or followed: https only. Plain http to
+/// localhost / 127.0.0.1 is allowed in debug and test builds.
+pub fn allowed_url(url: &str) -> bool {
+    if url.starts_with("https://") {
+        return true;
+    }
+    if !cfg!(any(debug_assertions, test)) {
+        return false;
+    }
+    let Some(rest) = url.strip_prefix("http://") else {
+        return false;
+    };
+    ["localhost", "127.0.0.1"].iter().any(|host| {
+        rest.strip_prefix(host)
+            .is_some_and(|tail| tail.is_empty() || tail.starts_with([':', '/', '?', '#']))
+    })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Existing {
+    Missing,
+    Unreadable,
+    Present(PackSource),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum InstallPlan {
+    Install,
+    Replace,
+    Exists,
+}
+
+/// An existing Library pack is updated; an unreadable file is repaired;
+/// anything else the user owns is never overwritten.
+pub fn plan_install(existing: Existing) -> InstallPlan {
+    match existing {
+        Existing::Missing => InstallPlan::Install,
+        Existing::Unreadable | Existing::Present(PackSource::Library) => InstallPlan::Replace,
+        Existing::Present(_) => InstallPlan::Exists,
+    }
 }
 
 pub fn verify_sha256(bytes: &[u8], expected_hex: &str) -> bool {
@@ -150,17 +199,36 @@ where
     Ok(out)
 }
 
-async fn download(url: &str, cap: u64) -> Result<Vec<u8>, LibError> {
+fn make_client() -> Result<reqwest::Client, LibError> {
+    let policy = reqwest::redirect::Policy::custom(|attempt| {
+        if attempt.previous().len() >= 5 || !allowed_url(attempt.url().as_str()) {
+            attempt.stop()
+        } else {
+            attempt.follow()
+        }
+    });
+    reqwest::Client::builder()
+        .timeout(TIMEOUT)
+        .redirect(policy)
+        .build()
+        .map_err(|e| {
+            log::warn!("Library client failed: {e}");
+            LibError::Network
+        })
+}
+
+async fn download(client: &reqwest::Client, url: &str, cap: u64) -> Result<Vec<u8>, LibError> {
+    if !allowed_url(url) {
+        log::warn!("Library url refused: {url}");
+        return Err(LibError::BadIndex);
+    }
     let net = |e: reqwest::Error| {
         log::warn!("Library request to {url} failed: {e}");
         LibError::Network
     };
-    let client = reqwest::Client::builder()
-        .timeout(TIMEOUT)
-        .build()
-        .map_err(net)?;
     let resp = client.get(url).send().await.map_err(net)?;
     if !resp.status().is_success() {
+        // Includes a refused redirect (3xx left unfollowed).
         log::warn!("Library request to {url} returned {}", resp.status());
         return Err(LibError::Network);
     }
@@ -170,15 +238,22 @@ async fn download(url: &str, cap: u64) -> Result<Vec<u8>, LibError> {
     read_capped(Box::pin(resp.bytes_stream()), cap).await
 }
 
-fn index_url(app: &AppHandle) -> String {
-    crate::settings::get_settings(app)
+fn index_url(app: &AppHandle) -> Result<String, LibError> {
+    let url = crate::settings::get_settings(app)
         .pack_library_url
         .filter(|u| !u.trim().is_empty())
-        .unwrap_or_else(|| PACK_LIBRARY_INDEX_URL.to_string())
+        .map(|u| u.trim().to_string())
+        .unwrap_or_else(|| PACK_LIBRARY_INDEX_URL.to_string());
+    if allowed_url(&url) {
+        Ok(url)
+    } else {
+        log::warn!("pack_library_url must be https: {url}");
+        Err(LibError::BadIndex)
+    }
 }
 
-async fn fetch_index(url: &str) -> Result<LibraryIndex, LibError> {
-    let bytes = download(url, MAX_INDEX_BYTES).await?;
+async fn fetch_index(client: &reqwest::Client, url: &str) -> Result<LibraryIndex, LibError> {
+    let bytes = download(client, url, MAX_INDEX_BYTES).await?;
     let text = std::str::from_utf8(&bytes).map_err(|_| LibError::BadIndex)?;
     parse_index(text).map_err(|e| {
         log::warn!("Bad library index: {e:#}");
@@ -189,35 +264,44 @@ async fn fetch_index(url: &str) -> Result<LibraryIndex, LibError> {
 #[tauri::command]
 #[specta::specta]
 pub async fn voice_library_index(app: AppHandle) -> Result<Vec<LibraryEntry>, String> {
-    let index = fetch_index(&index_url(&app))
-        .await
-        .map_err(|e| e.code().to_string())?;
-    Ok(index.packs)
+    let run = async {
+        let url = index_url(&app)?;
+        fetch_index(&make_client()?, &url).await
+    };
+    run.await
+        .map(|index| index.packs)
+        .map_err(|e| e.code().to_string())
 }
 
+/// Serializes check-and-install (enough for a single-user app).
+static INSTALL_LOCK: Mutex<()> = Mutex::new(());
+
 async fn install(app: &AppHandle, id: &str) -> Result<Pack, LibError> {
-    let url = index_url(app);
-    let index = fetch_index(&url).await?;
+    let url = index_url(app)?;
+    let client = make_client()?;
+    let index = fetch_index(&client, &url).await?;
     let entry = find_entry(&index, id)?;
     let pack_url = resolve_url(&url, &entry.path).map_err(|e| {
         log::warn!("Library entry {id}: {e:#}");
         LibError::BadIndex
     })?;
-    let bytes = download(&pack_url, MAX_PACK_BYTES).await?;
+    let bytes = download(&client, &pack_url, MAX_PACK_BYTES).await?;
     let pack = pack_from_bytes(entry, &bytes)?;
     let repo = packs::repo(app).map_err(|e| {
         log::warn!("Pack repo unavailable: {e:#}");
         LibError::InvalidPack
     })?;
-    match repo.get(&pack.id) {
-        Ok(Some(existing)) if existing.source != PackSource::Library => {
-            return Err(LibError::PackExists)
-        }
-        Ok(_) => {}
+    let _guard = INSTALL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let existing = match repo.get(&pack.id) {
+        Ok(None) => Existing::Missing,
+        Ok(Some(p)) => Existing::Present(p.source),
         Err(e) => {
-            log::warn!("Reading existing pack failed: {e:#}");
-            return Err(LibError::InvalidPack);
+            log::warn!("Existing pack {} unreadable, repairing: {e:#}", pack.id);
+            Existing::Unreadable
         }
+    };
+    if plan_install(existing) == InstallPlan::Exists {
+        return Err(LibError::PackExists);
     }
     repo.install(&pack).map_err(|e| {
         log::warn!("Installing library pack failed: {e:#}");
@@ -294,6 +378,63 @@ mod tests {
             "",
         ] {
             assert!(resolve_url(base, bad).is_err(), "accepted {bad:?}");
+        }
+    }
+
+    #[test]
+    fn resolve_rejects_encoded_and_dot_segments() {
+        let base = "https://h.example/a/index.json";
+        for bad in [
+            "%2e%2e/x.json",
+            "%2E%2e/x.json",
+            "./x.json",
+            "a/./x.json",
+            "a/%2f/x.json",
+            "a/b c/x.json",
+        ] {
+            assert!(resolve_url(base, bad).is_err(), "accepted {bad:?}");
+        }
+    }
+
+    #[test]
+    fn resolve_ignores_index_query_and_fragment() {
+        assert_eq!(
+            resolve_url("https://h.example/a/index.json?x=/y/z#f/g", "p/x.json").unwrap(),
+            "https://h.example/a/p/x.json"
+        );
+    }
+
+    #[test]
+    fn url_policy() {
+        assert!(allowed_url(PACK_LIBRARY_INDEX_URL));
+        assert!(allowed_url("https://example.com/i.json"));
+        assert!(!allowed_url("http://example.com/i.json"));
+        assert!(!allowed_url("ftp://example.com/i.json"));
+        assert!(!allowed_url("file:///etc/passwd"));
+        assert!(!allowed_url("https:/example.com"));
+        assert!(!allowed_url(""));
+        // Localhost over http is allowed in debug and test builds only.
+        assert!(allowed_url("http://localhost:8000/i.json"));
+        assert!(allowed_url("http://127.0.0.1/i.json"));
+        assert!(!allowed_url("http://localhost.evil.com/i.json"));
+        assert!(!allowed_url("http://127.0.0.1.evil.com/i.json"));
+        assert!(!allowed_url("http://localhost@evil.com/i.json"));
+    }
+
+    #[test]
+    fn install_plan_decisions() {
+        assert_eq!(plan_install(Existing::Missing), InstallPlan::Install);
+        assert_eq!(plan_install(Existing::Unreadable), InstallPlan::Replace);
+        assert_eq!(
+            plan_install(Existing::Present(PackSource::Library)),
+            InstallPlan::Replace
+        );
+        for src in [
+            PackSource::Preset,
+            PackSource::Generated,
+            PackSource::Imported,
+        ] {
+            assert_eq!(plan_install(Existing::Present(src)), InstallPlan::Exists);
         }
     }
 
