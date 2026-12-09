@@ -213,6 +213,29 @@ pub fn voice_list_packs(app: AppHandle) -> Result<Vec<PackSummary>, String> {
     pack_summaries(&app, &session)
 }
 
+/// Chooses the provider and model the AI pack generator uses. The provider
+/// must be one of the post-processing providers, whose keys it reuses.
+#[tauri::command]
+#[specta::specta]
+pub fn voice_set_pack_generator(
+    app: AppHandle,
+    provider_id: String,
+    model: String,
+) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    if !settings
+        .post_process_providers
+        .iter()
+        .any(|p| p.id == provider_id)
+    {
+        return Err("provider_missing".to_string());
+    }
+    settings.pack_generator_provider_id = provider_id;
+    settings.pack_generator_model = model.trim().to_string();
+    crate::settings::write_settings(&app, settings);
+    Ok(())
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn voice_set_pack_enabled(app: AppHandle, id: String, enabled: bool) -> Result<(), String> {

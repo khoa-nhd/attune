@@ -7,6 +7,10 @@ import { SettingsGroup } from "../ui/SettingsGroup";
 import { Button } from "../ui/Button";
 import { ReadingSession } from "./ReadingSession";
 import { TrainingPanel } from "./TrainingPanel";
+import { PackList } from "./PackList";
+import { PackCreator } from "./PackCreator";
+import { PackLibrary } from "./PackLibrary";
+import { packErrorMessage } from "./packErrors";
 
 export const VoiceSection: React.FC = () => {
   const { t } = useTranslation();
@@ -39,6 +43,20 @@ export const VoiceSection: React.FC = () => {
         split: s.test ? "test" : "train",
       })),
     );
+  };
+
+  const readPack = async (id: string) => {
+    setError(null);
+    const res = await commands.voicePackSentences(id);
+    if (res.status === "error") {
+      setError(packErrorMessage(t, res.error));
+      return;
+    }
+    if (res.data.length === 0) {
+      setError(t("voice.packs.nothingToRead"));
+      return;
+    }
+    setSentences(res.data);
   };
 
   const finish = () => {
@@ -106,14 +124,22 @@ export const VoiceSection: React.FC = () => {
         </p>
       )}
       <SettingsGroup title={t("voice.packs.title")}>
-        <div className="p-4 flex items-center gap-2 text-sm text-ink-3">
-          {!overview.general_done && <Lock size={16} className="shrink-0" />}
-          <p>
-            {overview.general_done
-              ? t("voice.packs.none")
-              : t("voice.packs.locked")}
-          </p>
-        </div>
+        {overview.general_done ? (
+          <div className="divide-y divide-line">
+            <PackList
+              packs={overview.packs}
+              onChanged={() => void refreshOverview()}
+              onRead={(id) => void readPack(id)}
+            />
+            <PackCreator onInstalled={() => void refreshOverview()} />
+            <PackLibrary onInstalled={() => void refreshOverview()} />
+          </div>
+        ) : (
+          <div className="p-4 flex items-center gap-2 text-sm text-ink-3">
+            <Lock size={16} className="shrink-0" />
+            <p>{t("voice.packs.locked")}</p>
+          </div>
+        )}
       </SettingsGroup>
     </div>
   );

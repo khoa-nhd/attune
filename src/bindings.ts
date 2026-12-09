@@ -1134,6 +1134,18 @@ async voiceListPacks() : Promise<Result<PackSummary[], string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Chooses the provider and model the AI pack generator uses. The provider
+ * must be one of the post-processing providers, whose keys it reuses.
+ */
+async voiceSetPackGenerator(providerId: string, model: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_set_pack_generator", { providerId, model }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async voiceSetPackEnabled(id: string, enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("voice_set_pack_enabled", { id, enabled }) };

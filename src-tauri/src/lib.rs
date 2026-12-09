@@ -847,6 +847,7 @@ pub fn run(cli_args: CliArgs) {
             commands::voice::voice_start_training,
             commands::voice::voice_cancel_training,
             commands::voice::voice_list_packs,
+            commands::voice::voice_set_pack_generator,
             commands::voice::voice_set_pack_enabled,
             commands::voice::voice_remove_pack,
             commands::voice::voice_export_pack,
