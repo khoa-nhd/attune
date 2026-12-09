@@ -1,0 +1,7 @@
+[
+  {"input": "Hello, World!", "expected": "hello world"},
+  {"input": "state-of-the-art", "expected": "state of the art"},
+  {"input": "Don't  stop", "expected": "don't stop"},
+  {"input": "  Kubernetes  v1.29 ", "expected": "kubernetes v129"},
+  {"input": "", "expected": ""}
+]

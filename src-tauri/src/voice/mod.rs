@@ -1,0 +1,16 @@
+// Consumers land in later tasks.
+#![allow(dead_code)]
+
+pub mod store;
+pub mod wer;
+
+use std::path::PathBuf;
+
+/// `<app data dir>/voice`, created if missing.
+pub fn voice_dir(app: &tauri::AppHandle) -> anyhow::Result<PathBuf> {
+    let dir = crate::portable::app_data_dir(app)
+        .map_err(|e| anyhow::anyhow!("app data dir: {e}"))?
+        .join("voice");
+    std::fs::create_dir_all(&dir)?;
+    Ok(dir)
+}
