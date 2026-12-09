@@ -1,8 +1,10 @@
 import argparse
+import json
 import sys
+import traceback
 from pathlib import Path
 
-from .protocol import emit
+from .protocol import claim_stdout, emit
 
 
 def _probe(args) -> int:
@@ -25,10 +27,14 @@ def _probe(args) -> int:
 
 
 def _train(args) -> int:
-    from .dataset import load_job
+    from . import dataset
 
     try:
-        load_job(Path(args.job))
+        dataset.load_job(Path(args.job))
+    except (OSError, json.JSONDecodeError, KeyError) as e:
+        traceback.print_exc()
+        emit("error", code="internal", message=f"invalid job: {e!r}")
+        return 1
     except ValueError as e:
         code = "no_test_data" if str(e) == "no_test_data" else "internal"
         emit("error", code=code, message=str(e))
@@ -47,7 +53,15 @@ def main(argv=None) -> int:
     st.add_argument("--job", required=True)
     st.set_defaults(fn=_train)
     args = p.parse_args(argv)
-    return args.fn(args)
+    restore = claim_stdout()
+    try:
+        return args.fn(args)
+    except Exception as e:
+        traceback.print_exc()
+        emit("error", code="internal", message=f"{type(e).__name__}: {e}")
+        return 1
+    finally:
+        restore()
 
 
 if __name__ == "__main__":
