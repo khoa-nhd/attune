@@ -1,6 +1,7 @@
 // Consumers land in later tasks.
 #![allow(dead_code)]
 
+pub mod corpus;
 pub mod store;
 pub mod wer;
 

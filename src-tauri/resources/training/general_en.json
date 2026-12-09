@@ -1,0 +1,1205 @@
+{
+  "schema": 1,
+  "sentences": [
+    {
+      "id": "g001",
+      "text": "I think the weather is getting rather thick and gloomy.",
+      "tags": [
+        "th",
+        "r_l",
+        "consonant_cluster"
+      ],
+      "test": true
+    },
+    {
+      "id": "g002",
+      "text": "They breathe slowly through their mouths on the third lap.",
+      "tags": [
+        "th",
+        "r_l",
+        "plural_s"
+      ],
+      "test": false
+    },
+    {
+      "id": "g003",
+      "text": "Thank you for bringing the thirty books on Thursday.",
+      "tags": [
+        "th",
+        "plural_s",
+        "final_consonant"
+      ],
+      "test": false
+    },
+    {
+      "id": "g004",
+      "text": "My brother thought that this path was worth the trouble.",
+      "tags": [
+        "th",
+        "final_consonant",
+        "consonant_cluster"
+      ],
+      "test": true
+    },
+    {
+      "id": "g005",
+      "text": "Both of them wear thin cloth gloves in the north.",
+      "tags": [
+        "th",
+        "r_l",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g006",
+      "text": "The weather today is better than it was together.",
+      "tags": [
+        "th",
+        "schwa",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g007",
+      "text": "She really likes the light rolling hills near the river.",
+      "tags": [
+        "r_l",
+        "s_z",
+        "plural_s"
+      ],
+      "test": false
+    },
+    {
+      "id": "g008",
+      "text": "Please lock the red gate before the rain starts.",
+      "tags": [
+        "r_l",
+        "final_consonant",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g009",
+      "text": "A long line of lorries rolled slowly along the road.",
+      "tags": [
+        "r_l",
+        "ed_ending",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g010",
+      "text": "Larry will rarely leave early without a really good reason.",
+      "tags": [
+        "r_l",
+        "schwa",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g011",
+      "text": "The library has a large collection of rare old records.",
+      "tags": [
+        "r_l",
+        "word_stress",
+        "plural_s"
+      ],
+      "test": false
+    },
+    {
+      "id": "g012",
+      "text": "I will lend you a lovely red umbrella for the rally.",
+      "tags": [
+        "r_l",
+        "schwa",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g013",
+      "text": "Very few visitors will visit the village in winter.",
+      "tags": [
+        "v_w",
+        "word_stress",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g014",
+      "text": "We went west with a wet van full of wine.",
+      "tags": [
+        "v_w",
+        "final_consonant",
+        "short_long_vowel"
+      ],
+      "test": true
+    },
+    {
+      "id": "g015",
+      "text": "Wendy was very worried about the vast waves while we waited.",
+      "tags": [
+        "v_w",
+        "ed_ending",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g016",
+      "text": "Victor will vote on Wednesday if the weather allows.",
+      "tags": [
+        "v_w",
+        "th",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g017",
+      "text": "The vet gave the wild cat vitamins twice a week.",
+      "tags": [
+        "v_w",
+        "plural_s",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g018",
+      "text": "We had a wonderful view of the valley from the window.",
+      "tags": [
+        "v_w",
+        "schwa",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g019",
+      "text": "He kept a red cap and a black bag in the boat.",
+      "tags": [
+        "final_consonant",
+        "short_long_vowel",
+        "linking"
+      ],
+      "test": false
+    },
+    {
+      "id": "g020",
+      "text": "I need to pick up a bit of bread and some meat.",
+      "tags": [
+        "final_consonant",
+        "linking",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g021",
+      "text": "Stop at the next shop and get some hot soup.",
+      "tags": [
+        "final_consonant",
+        "consonant_cluster",
+        "sh_ch"
+      ],
+      "test": true
+    },
+    {
+      "id": "g022",
+      "text": "She said that the desk and the bed were too big.",
+      "tags": [
+        "final_consonant",
+        "short_long_vowel",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g023",
+      "text": "Please walk up the road and look at that dark cloud.",
+      "tags": [
+        "final_consonant",
+        "linking",
+        "ed_ending"
+      ],
+      "test": false
+    },
+    {
+      "id": "g024",
+      "text": "The cat sat on the mat and ate a fat rat.",
+      "tags": [
+        "final_consonant",
+        "short_long_vowel",
+        "linking"
+      ],
+      "test": true
+    },
+    {
+      "id": "g025",
+      "text": "What a sad night it was, but we had light and food.",
+      "tags": [
+        "final_consonant",
+        "short_long_vowel",
+        "r_l"
+      ],
+      "test": false
+    },
+    {
+      "id": "g026",
+      "text": "Don't forget to lock the back door and put out the trash.",
+      "tags": [
+        "final_consonant",
+        "linking",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g027",
+      "text": "Strong winds scratched the street and splashed the grey spring flowers.",
+      "tags": [
+        "consonant_cluster",
+        "ed_ending",
+        "plural_s"
+      ],
+      "test": false
+    },
+    {
+      "id": "g028",
+      "text": "The children spread six small stones across the stream.",
+      "tags": [
+        "consonant_cluster",
+        "plural_s",
+        "s_z"
+      ],
+      "test": false
+    },
+    {
+      "id": "g029",
+      "text": "My friend sent a text about the next train to Spain.",
+      "tags": [
+        "consonant_cluster",
+        "final_consonant",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g030",
+      "text": "He grasped the glass and struggled to climb the steps.",
+      "tags": [
+        "consonant_cluster",
+        "ed_ending",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g031",
+      "text": "Please explain why the plan is stuck in the first stage.",
+      "tags": [
+        "consonant_cluster",
+        "word_stress",
+        "final_consonant"
+      ],
+      "test": false
+    },
+    {
+      "id": "g032",
+      "text": "The strict teacher asked us to plant fresh fruit trees.",
+      "tags": [
+        "consonant_cluster",
+        "ed_ending",
+        "r_l"
+      ],
+      "test": false
+    },
+    {
+      "id": "g033",
+      "text": "It is a ship, not a sheep, so please keep it clean.",
+      "tags": [
+        "short_long_vowel",
+        "sh_ch",
+        "final_consonant"
+      ],
+      "test": false
+    },
+    {
+      "id": "g034",
+      "text": "Please sit on the seat and feel the heat.",
+      "tags": [
+        "short_long_vowel",
+        "final_consonant",
+        "s_z"
+      ],
+      "test": true
+    },
+    {
+      "id": "g035",
+      "text": "The full pool of cool water is full of fuel.",
+      "tags": [
+        "short_long_vowel",
+        "r_l",
+        "final_consonant"
+      ],
+      "test": false
+    },
+    {
+      "id": "g036",
+      "text": "I live in a house that leaves little room for leaves.",
+      "tags": [
+        "short_long_vowel",
+        "v_w",
+        "s_z"
+      ],
+      "test": false
+    },
+    {
+      "id": "g037",
+      "text": "He hit the wheel with his fist and ran to the field.",
+      "tags": [
+        "short_long_vowel",
+        "final_consonant",
+        "sh_ch"
+      ],
+      "test": false
+    },
+    {
+      "id": "g038",
+      "text": "A man in a mask packed the bag in the back of the cab.",
+      "tags": [
+        "short_long_vowel",
+        "final_consonant",
+        "linking"
+      ],
+      "test": false
+    },
+    {
+      "id": "g039",
+      "text": "Look at the book and put the foot on the wood.",
+      "tags": [
+        "short_long_vowel",
+        "final_consonant",
+        "linking"
+      ],
+      "test": false
+    },
+    {
+      "id": "g040",
+      "text": "Pull the pole and push the cart down the hall.",
+      "tags": [
+        "short_long_vowel",
+        "r_l",
+        "final_consonant"
+      ],
+      "test": false
+    },
+    {
+      "id": "g041",
+      "text": "The banana and the tomato were about to arrive from Canada.",
+      "tags": [
+        "schwa",
+        "word_stress",
+        "v_w"
+      ],
+      "test": false
+    },
+    {
+      "id": "g042",
+      "text": "An animal ate a piece of the apple around the corner.",
+      "tags": [
+        "schwa",
+        "linking",
+        "word_stress"
+      ],
+      "test": true
+    },
+    {
+      "id": "g043",
+      "text": "A woman gave a different answer about the problem to the police.",
+      "tags": [
+        "schwa",
+        "word_stress",
+        "s_z"
+      ],
+      "test": false
+    },
+    {
+      "id": "g044",
+      "text": "The doctor wanted a family photograph beside the garden.",
+      "tags": [
+        "schwa",
+        "ed_ending",
+        "word_stress"
+      ],
+      "test": true
+    },
+    {
+      "id": "g045",
+      "text": "Today the teacher will remember a few of the famous names.",
+      "tags": [
+        "schwa",
+        "word_stress",
+        "plural_s"
+      ],
+      "test": false
+    },
+    {
+      "id": "g046",
+      "text": "Open a separate account for the money you borrowed.",
+      "tags": [
+        "schwa",
+        "word_stress",
+        "ed_ending"
+      ],
+      "test": false
+    },
+    {
+      "id": "g047",
+      "text": "I will record a record of the best song of the year.",
+      "tags": [
+        "word_stress",
+        "schwa",
+        "r_l"
+      ],
+      "test": false
+    },
+    {
+      "id": "g048",
+      "text": "Please present the present to the guest at the party.",
+      "tags": [
+        "word_stress",
+        "schwa",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g049",
+      "text": "The photographer took a photograph of the beautiful mountain.",
+      "tags": [
+        "word_stress",
+        "schwa",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g050",
+      "text": "We should import fewer goods, and the import tax is high.",
+      "tags": [
+        "word_stress",
+        "sh_ch",
+        "final_consonant"
+      ],
+      "test": false
+    },
+    {
+      "id": "g051",
+      "text": "It is important to understand the information before you decide.",
+      "tags": [
+        "word_stress",
+        "schwa",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g052",
+      "text": "The engineer will produce a report on the new product.",
+      "tags": [
+        "word_stress",
+        "schwa",
+        "r_l"
+      ],
+      "test": false
+    },
+    {
+      "id": "g053",
+      "text": "She makes a pleasant cup of tea in the morning.",
+      "tags": [
+        "s_z",
+        "schwa",
+        "final_consonant"
+      ],
+      "test": false
+    },
+    {
+      "id": "g054",
+      "text": "His boss does not seem to see the size of the prize.",
+      "tags": [
+        "s_z",
+        "schwa",
+        "short_long_vowel"
+      ],
+      "test": true
+    },
+    {
+      "id": "g055",
+      "text": "The zebra was zipping across the zoo as the buses stopped.",
+      "tags": [
+        "s_z",
+        "plural_s",
+        "ed_ending"
+      ],
+      "test": true
+    },
+    {
+      "id": "g056",
+      "text": "Rose closed her eyes and listened to the music.",
+      "tags": [
+        "s_z",
+        "ed_ending",
+        "plural_s"
+      ],
+      "test": false
+    },
+    {
+      "id": "g057",
+      "text": "The sun rises as sixty seats are set at the stage.",
+      "tags": [
+        "s_z",
+        "consonant_cluster",
+        "plural_s"
+      ],
+      "test": false
+    },
+    {
+      "id": "g058",
+      "text": "Is this the answer he says he has for us?",
+      "tags": [
+        "s_z",
+        "th",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g059",
+      "text": "Please wash the dishes and share the fresh cheese with each child.",
+      "tags": [
+        "sh_ch",
+        "s_z",
+        "plural_s"
+      ],
+      "test": false
+    },
+    {
+      "id": "g060",
+      "text": "The chef chose a cheap chair and sat in the kitchen.",
+      "tags": [
+        "sh_ch",
+        "final_consonant",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g061",
+      "text": "She shut the shop and washed the cherry ship.",
+      "tags": [
+        "sh_ch",
+        "final_consonant",
+        "ed_ending"
+      ],
+      "test": false
+    },
+    {
+      "id": "g062",
+      "text": "Which machine will catch the fish for the children?",
+      "tags": [
+        "sh_ch",
+        "plural_s",
+        "schwa"
+      ],
+      "test": false
+    },
+    {
+      "id": "g063",
+      "text": "The shy champion sharpened his sword and watched the match.",
+      "tags": [
+        "sh_ch",
+        "ed_ending",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g064",
+      "text": "Our teacher chatted about the nature and the future of the church.",
+      "tags": [
+        "sh_ch",
+        "ed_ending",
+        "schwa"
+      ],
+      "test": true
+    },
+    {
+      "id": "g065",
+      "text": "Joy and Jack joined the yellow jeep for a year of jokes.",
+      "tags": [
+        "j_y",
+        "r_l",
+        "final_consonant"
+      ],
+      "test": true
+    },
+    {
+      "id": "g066",
+      "text": "The young judge enjoyed the huge yard and the jungle view.",
+      "tags": [
+        "j_y",
+        "v_w",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g067",
+      "text": "You can use the usual yoga mat in January.",
+      "tags": [
+        "j_y",
+        "short_long_vowel",
+        "schwa"
+      ],
+      "test": false
+    },
+    {
+      "id": "g068",
+      "text": "George just joined a gym to lose some extra weight.",
+      "tags": [
+        "j_y",
+        "final_consonant",
+        "v_w"
+      ],
+      "test": false
+    },
+    {
+      "id": "g069",
+      "text": "Yesterday the junior manager yawned during the yearly meeting.",
+      "tags": [
+        "j_y",
+        "ed_ending",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g070",
+      "text": "Jane enjoyed a juicy orange and a cup of yogurt.",
+      "tags": [
+        "j_y",
+        "ed_ending",
+        "linking"
+      ],
+      "test": false
+    },
+    {
+      "id": "g071",
+      "text": "He walked home and talked about the movie he watched.",
+      "tags": [
+        "ed_ending",
+        "final_consonant",
+        "linking"
+      ],
+      "test": false
+    },
+    {
+      "id": "g072",
+      "text": "They wanted to visit and decided to stay another day.",
+      "tags": [
+        "ed_ending",
+        "v_w",
+        "linking"
+      ],
+      "test": false
+    },
+    {
+      "id": "g073",
+      "text": "We played, laughed and cleaned the room after dinner.",
+      "tags": [
+        "ed_ending",
+        "r_l",
+        "linking"
+      ],
+      "test": false
+    },
+    {
+      "id": "g074",
+      "text": "She painted the wall, fixed the lamp and mended the chair.",
+      "tags": [
+        "ed_ending",
+        "consonant_cluster",
+        "final_consonant"
+      ],
+      "test": false
+    },
+    {
+      "id": "g075",
+      "text": "The baby needed a nap, so we waited and rocked her.",
+      "tags": [
+        "ed_ending",
+        "short_long_vowel",
+        "linking"
+      ],
+      "test": false
+    },
+    {
+      "id": "g076",
+      "text": "I asked him and he looked at me, then he smiled.",
+      "tags": [
+        "ed_ending",
+        "linking",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g077",
+      "text": "The kids helped to plant the seeds and watered them.",
+      "tags": [
+        "ed_ending",
+        "plural_s",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g078",
+      "text": "My neighbors started the engine and moved the cars.",
+      "tags": [
+        "ed_ending",
+        "plural_s",
+        "s_z"
+      ],
+      "test": false
+    },
+    {
+      "id": "g079",
+      "text": "The cars, the roads and the bridges were all closed.",
+      "tags": [
+        "plural_s",
+        "ed_ending",
+        "s_z"
+      ],
+      "test": false
+    },
+    {
+      "id": "g080",
+      "text": "She buys apples, oranges, grapes and plums at the markets.",
+      "tags": [
+        "plural_s",
+        "s_z",
+        "r_l"
+      ],
+      "test": false
+    },
+    {
+      "id": "g081",
+      "text": "Three dogs, two cats and four birds live in my house.",
+      "tags": [
+        "plural_s",
+        "th",
+        "s_z"
+      ],
+      "test": false
+    },
+    {
+      "id": "g082",
+      "text": "The ships carry boxes and bags across the oceans.",
+      "tags": [
+        "plural_s",
+        "sh_ch",
+        "s_z"
+      ],
+      "test": false
+    },
+    {
+      "id": "g083",
+      "text": "My friends have jobs, kids and bills to deal with.",
+      "tags": [
+        "plural_s",
+        "j_y",
+        "s_z"
+      ],
+      "test": false
+    },
+    {
+      "id": "g084",
+      "text": "The students asked questions about the rules and the tests.",
+      "tags": [
+        "plural_s",
+        "ed_ending",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g085",
+      "text": "Put it on and take it off at the end of an hour.",
+      "tags": [
+        "linking",
+        "schwa",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g086",
+      "text": "She is an old friend of mine and an expert in art.",
+      "tags": [
+        "linking",
+        "schwa",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g087",
+      "text": "Turn off all the lights and go out of the office.",
+      "tags": [
+        "linking",
+        "r_l",
+        "s_z"
+      ],
+      "test": false
+    },
+    {
+      "id": "g088",
+      "text": "Can I have another egg and a cup of orange juice, please?",
+      "tags": [
+        "linking",
+        "j_y",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g089",
+      "text": "He asked if I would like it as a gift or on a card.",
+      "tags": [
+        "linking",
+        "ed_ending",
+        "schwa"
+      ],
+      "test": false
+    },
+    {
+      "id": "g090",
+      "text": "Come in and sit up straight at the end of the aisle.",
+      "tags": [
+        "linking",
+        "consonant_cluster",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g091",
+      "text": "Take it easy and think about it for an hour.",
+      "tags": [
+        "linking",
+        "th",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g092",
+      "text": "Pick it up and hand it over in an instant.",
+      "tags": [
+        "linking",
+        "final_consonant",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g093",
+      "text": "The red rug is under the large round table in the room.",
+      "tags": [
+        "r_l",
+        "schwa",
+        "linking"
+      ],
+      "test": false
+    },
+    {
+      "id": "g094",
+      "text": "We took a long walk along the lake before lunch.",
+      "tags": [
+        "r_l",
+        "short_long_vowel",
+        "final_consonant"
+      ],
+      "test": false
+    },
+    {
+      "id": "g095",
+      "text": "My sister works at a bank near the train station.",
+      "tags": [
+        "s_z",
+        "consonant_cluster",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g096",
+      "text": "The plane landed late, so we missed the last bus home.",
+      "tags": [
+        "ed_ending",
+        "consonant_cluster",
+        "final_consonant"
+      ],
+      "test": false
+    },
+    {
+      "id": "g097",
+      "text": "Could you tell me how to get to the hotel from here?",
+      "tags": [
+        "schwa",
+        "linking",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g098",
+      "text": "I usually wake up early and make strong black coffee.",
+      "tags": [
+        "j_y",
+        "r_l",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g099",
+      "text": "This is the third time they have thrown away that old thing.",
+      "tags": [
+        "th",
+        "r_l",
+        "final_consonant"
+      ],
+      "test": false
+    },
+    {
+      "id": "g100",
+      "text": "The weather forecast said that there would be fog this evening.",
+      "tags": [
+        "th",
+        "v_w",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g101",
+      "text": "He drove very fast down the narrow road and never slowed.",
+      "tags": [
+        "v_w",
+        "ed_ending",
+        "r_l"
+      ],
+      "test": false
+    },
+    {
+      "id": "g102",
+      "text": "A group of workers fixed the broken window yesterday.",
+      "tags": [
+        "plural_s",
+        "ed_ending",
+        "j_y"
+      ],
+      "test": false
+    },
+    {
+      "id": "g103",
+      "text": "The waiter brought a glass of cold water and a warm roll.",
+      "tags": [
+        "v_w",
+        "r_l",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g104",
+      "text": "I wish I could visit Venice and watch the boats move.",
+      "tags": [
+        "v_w",
+        "sh_ch",
+        "ed_ending"
+      ],
+      "test": false
+    },
+    {
+      "id": "g105",
+      "text": "It will take about twenty minutes to finish the project.",
+      "tags": [
+        "sh_ch",
+        "schwa",
+        "word_stress"
+      ],
+      "test": false
+    },
+    {
+      "id": "g106",
+      "text": "She likes to read stories about brave people and strange places.",
+      "tags": [
+        "r_l",
+        "plural_s",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g107",
+      "text": "There is a market on Saturday where farmers sell fresh vegetables.",
+      "tags": [
+        "v_w",
+        "th",
+        "s_z"
+      ],
+      "test": false
+    },
+    {
+      "id": "g108",
+      "text": "My phone fell off the desk and the screen cracked.",
+      "tags": [
+        "final_consonant",
+        "ed_ending",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g109",
+      "text": "Would you rather have chicken or fish with your rice tonight?",
+      "tags": [
+        "sh_ch",
+        "r_l",
+        "th"
+      ],
+      "test": false
+    },
+    {
+      "id": "g110",
+      "text": "The jacket in the window is just the right size for me.",
+      "tags": [
+        "j_y",
+        "s_z",
+        "short_long_vowel"
+      ],
+      "test": false
+    },
+    {
+      "id": "g111",
+      "text": "An honest answer is always better than a quick excuse.",
+      "tags": [
+        "schwa",
+        "word_stress",
+        "th"
+      ],
+      "test": false
+    },
+    {
+      "id": "g112",
+      "text": "Every morning the neighbours walk their dogs along the river.",
+      "tags": [
+        "word_stress",
+        "plural_s",
+        "r_l"
+      ],
+      "test": false
+    },
+    {
+      "id": "g113",
+      "text": "We shared a pizza and a salad, and it was enough.",
+      "tags": [
+        "sh_ch",
+        "ed_ending",
+        "s_z"
+      ],
+      "test": false
+    },
+    {
+      "id": "g114",
+      "text": "Please send the files as soon as you finish the draft.",
+      "tags": [
+        "plural_s",
+        "s_z",
+        "consonant_cluster"
+      ],
+      "test": false
+    },
+    {
+      "id": "g115",
+      "text": "I forgot my keys again, so I called my landlord.",
+      "tags": [
+        "ed_ending",
+        "final_consonant",
+        "schwa"
+      ],
+      "test": false
+    },
+    {
+      "id": "g116",
+      "text": "The movie starts at seven, so let us leave at six.",
+      "tags": [
+        "s_z",
+        "consonant_cluster",
+        "v_w"
+      ],
+      "test": false
+    },
+    {
+      "id": "g117",
+      "text": "He thinks the third question is the hardest of them all.",
+      "tags": [
+        "th",
+        "s_z",
+        "r_l"
+      ],
+      "test": false
+    },
+    {
+      "id": "g118",
+      "text": "They arrived at the airport and checked in at the front desk.",
+      "tags": [
+        "ed_ending",
+        "linking",
+        "final_consonant"
+      ],
+      "test": false
+    },
+    {
+      "id": "g119",
+      "text": "A little rain would help the garden grow before the heat.",
+      "tags": [
+        "r_l",
+        "schwa",
+        "th"
+      ],
+      "test": false
+    },
+    {
+      "id": "g120",
+      "text": "It was a good idea to bring an extra jacket.",
+      "tags": [
+        "linking",
+        "j_y",
+        "final_consonant"
+      ],
+      "test": false
+    }
+  ]
+}
