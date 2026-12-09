@@ -46,7 +46,12 @@ export const ReadingSession: React.FC<ReadingSessionProps> = ({
   const [lastSampleId, setLastSampleId] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const recordingRef = useRef(false);
+  // True while the backend may hold a take for us (recording, transcribing or
+  // awaiting Keep/Read again), so leaving the section must cancel it.
+  const needsCancelRef = useRef(false);
+  // Blocks a second start/stop while one command is in flight.
+  const busyRef = useRef(false);
+  const mountedRef = useRef(true);
 
   const errorMessage = useCallback(
     (code: string) =>
@@ -56,18 +61,21 @@ export const ReadingSession: React.FC<ReadingSessionProps> = ({
     [t],
   );
 
-  // Leaving mid-take must not leave the microphone open.
-  useEffect(
-    () => () => {
+  // Leaving mid-take must not leave the microphone open or a clip pending.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
       audioRef.current?.pause();
-      if (recordingRef.current) {
+      if (needsCancelRef.current) {
+        needsCancelRef.current = false;
         void commands.voiceCancelSentence();
       }
-    },
-    [],
-  );
+    };
+  }, []);
 
   const advance = (sampleId: string | null | undefined) => {
+    needsCancelRef.current = false;
     if (sampleId) setLastSampleId(sampleId);
     setResult(null);
     setIssue(undefined);
@@ -80,60 +88,107 @@ export const ReadingSession: React.FC<ReadingSessionProps> = ({
   };
 
   const record = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    needsCancelRef.current = true;
     setError(null);
-    const res = await commands.voiceStartSentence();
-    if (res.status === "ok") {
-      recordingRef.current = true;
-      setStatus("recording");
-    } else {
-      setError(errorMessage(res.error));
+    try {
+      const res = await commands.voiceStartSentence();
+      if (!mountedRef.current) {
+        // Left while the start was in flight: don't leave the mic open.
+        if (res.status === "ok") void commands.voiceCancelSentence();
+        return;
+      }
+      if (res.status === "ok") {
+        setStatus("recording");
+      } else {
+        needsCancelRef.current = false;
+        setError(errorMessage(res.error));
+      }
+    } catch (e) {
+      needsCancelRef.current = false;
+      if (mountedRef.current) setError(errorMessage(String(e)));
+    } finally {
+      busyRef.current = false;
     }
   };
 
   const stop = async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setStatus("processing");
-    const res = await commands.voiceStopSentence(sentences[index]);
-    recordingRef.current = false;
-    if (res.status === "error") {
-      setError(errorMessage(res.error));
-      setStatus("idle");
-      return;
+    try {
+      const res = await commands.voiceStopSentence(sentences[index]);
+      if (!mountedRef.current) return;
+      if (res.status === "error") {
+        needsCancelRef.current = false;
+        setError(errorMessage(res.error));
+        setStatus("idle");
+        return;
+      }
+      const verdict = res.data.verdict;
+      if (verdict.verdict === "accept") {
+        advance(res.data.sample?.id);
+      } else {
+        // A reject saves nothing; a confirm clip waits for the user.
+        needsCancelRef.current = verdict.verdict === "confirm";
+        setResult(res.data);
+        setIssue(verdict.issue);
+        setStatus(verdict.verdict);
+      }
+    } catch (e) {
+      needsCancelRef.current = false;
+      if (mountedRef.current) {
+        setError(errorMessage(String(e)));
+        setStatus("idle");
+      }
+    } finally {
+      busyRef.current = false;
     }
-    const verdict = res.data.verdict;
-    if (verdict.verdict === "accept") {
-      advance(res.data.sample?.id);
-    } else {
-      setResult(res.data);
-      setIssue(verdict.issue);
-      setStatus(verdict.verdict);
+  };
+
+  const resolveConfirm = async (keepClip: boolean) => {
+    if (!result?.pending_id) return;
+    setError(null);
+    try {
+      const res = await commands.voiceResolvePending(
+        result.pending_id,
+        keepClip,
+      );
+      if (res.status === "error") {
+        // The clip is gone (not_found) or unusable: start the sentence over.
+        needsCancelRef.current = false;
+        setError(errorMessage(res.error));
+        setResult(null);
+        setIssue(undefined);
+        setStatus("idle");
+        return;
+      }
+      if (keepClip) {
+        advance(res.data?.id);
+      } else {
+        needsCancelRef.current = false;
+        setResult(null);
+        setIssue(undefined);
+        setStatus("idle");
+      }
+    } catch (e) {
+      setError(errorMessage(String(e)));
     }
   };
 
   const retry = async () => {
     setError(null);
-    // A confirm clip is held until the user decides; discard it.
-    if (status === "confirm" && result?.pending_id) {
-      const res = await commands.voiceResolvePending(result.pending_id, false);
-      if (res.status === "error") {
-        setError(errorMessage(res.error));
-        return;
-      }
+    if (status === "confirm") {
+      await resolveConfirm(false);
+      return;
     }
     setResult(null);
     setIssue(undefined);
     setStatus("idle");
   };
 
-  const keep = async () => {
-    if (!result?.pending_id) return;
-    setError(null);
-    const res = await commands.voiceResolvePending(result.pending_id, true);
-    if (res.status === "error") {
-      setError(errorMessage(res.error));
-      return;
-    }
-    advance(res.data?.id);
-  };
+  const keep = () => resolveConfirm(true);
 
   const play = async () => {
     if (!lastSampleId) return;

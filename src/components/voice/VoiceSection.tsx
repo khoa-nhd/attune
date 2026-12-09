@@ -10,6 +10,7 @@ import { ReadingSession } from "./ReadingSession";
 export const VoiceSection: React.FC = () => {
   const { t } = useTranslation();
   const overview = useVoiceStore((s) => s.overview);
+  const loadError = useVoiceStore((s) => s.loadError);
   const refreshOverview = useVoiceStore((s) => s.refreshOverview);
   const [sentences, setSentences] = useState<PendingSentence[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +53,19 @@ export const VoiceSection: React.FC = () => {
     );
   }
 
-  if (!overview) return null;
+  if (!overview) {
+    if (!loadError) return null;
+    return (
+      <div className="max-w-3xl w-full mx-auto space-y-4 text-center">
+        <p className="text-sm text-warning" role="alert">
+          {t("voice.status.loadFailed")}
+        </p>
+        <Button onClick={() => void refreshOverview()}>
+          {t("voice.status.retry")}
+        </Button>
+      </div>
+    );
+  }
 
   const { counts } = overview;
   const isEmpty =

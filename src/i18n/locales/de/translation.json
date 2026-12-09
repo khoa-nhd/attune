@@ -33,7 +33,9 @@
       "counts": "{{train}} training and {{test}} test sentences recorded",
       "continue": "Continue reading",
       "readMore": "Read more sentences",
-      "nothingLeft": "You have read every sentence available."
+      "nothingLeft": "You have read every sentence available.",
+      "loadFailed": "Couldn't load your voice data.",
+      "retry": "Retry"
     },
     "packs": {
       "title": "Packs",

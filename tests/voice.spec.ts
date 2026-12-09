@@ -2,15 +2,23 @@ import { test, expect, type Page } from "@playwright/test";
 
 // Mocks the Tauri IPC layer so the real app renders in a plain browser.
 // `voice_stop_sentence` answers from a script: Accept, Reject{silent}, Accept, Accept.
-async function mockTauri(page: Page, opts: { zeroCounts?: boolean } = {}) {
+interface MockOpts {
+  zeroCounts?: boolean;
+  stopScript?: any[];
+  failOverview?: boolean;
+}
+
+async function mockTauri(page: Page, opts: MockOpts = {}) {
   await page.addInitScript((o) => {
     const w = window as any;
-    const stopScript: any[] = [
+    const stopScript: any[] = o.stopScript ?? [
       { verdict: { verdict: "accept" } },
       { verdict: { verdict: "reject", issue: "silent" } },
       { verdict: { verdict: "accept" } },
       { verdict: { verdict: "accept" } },
     ];
+    const argsLog: any[] = [];
+    w.__voiceArgs = argsLog;
     let stopCalls = 0;
     const calls: string[] = [];
     w.__voiceCalls = calls;
@@ -34,17 +42,22 @@ async function mockTauri(page: Page, opts: { zeroCounts?: boolean } = {}) {
       get_active_notices: () => [],
       get_available_microphones: () => [],
       get_available_output_devices: () => [],
-      voice_get_overview: () => ({
-        counts: o.zeroCounts
-          ? { train: 0, test: 0, untrained_corrections: 0 }
-          : { train: 3, test: 1, untrained_corrections: 0 },
-        general_done: false,
-        can_train: false,
-        packs: [],
-        last_training: null,
-      }),
+      voice_get_overview: () => {
+        if (o.failOverview && !w.__overviewOk) throw "boom";
+        return {
+          counts: o.zeroCounts
+            ? { train: 0, test: 0, untrained_corrections: 0 }
+            : { train: 3, test: 1, untrained_corrections: 0 },
+          general_done: false,
+          can_train: false,
+          packs: [],
+          last_training: null,
+        };
+      },
       voice_next_general_batch: () => sentences,
-      voice_start_sentence: () => null,
+      voice_start_sentence: () =>
+        new Promise((resolve) => setTimeout(() => resolve(null), 300)),
+      voice_resolve_pending: (a) => ({ id: `kept-${a.pendingId}` }),
       voice_stop_sentence: () => {
         const r = stopScript[stopCalls++];
         return {
@@ -63,6 +76,7 @@ async function mockTauri(page: Page, opts: { zeroCounts?: boolean } = {}) {
     w.__TAURI_INTERNALS__ = {
       invoke: async (cmd: string, args: any) => {
         calls.push(cmd);
+        argsLog.push({ cmd, args });
         const h = handlers[cmd];
         return h ? h(args) : null;
       },
@@ -152,6 +166,92 @@ test.describe("Voice training", () => {
       input.focus();
     });
     await page.keyboard.press("Space");
-    await expect(page.getByRole("button", { name: "Record" })).toBeVisible();
+    await page.waitForTimeout(500);
+    const starts = await page.evaluate(
+      () =>
+        (window as any).__voiceCalls.filter(
+          (c: string) => c === "voice_start_sentence",
+        ).length,
+    );
+    expect(starts).toBe(1); // only the first, body-level Space
+  });
+
+  test("two quick Space presses start only one recording", async ({ page }) => {
+    await mockTauri(page, { zeroCounts: true });
+    await page.goto("/");
+    await page.getByText("Voice", { exact: true }).first().click();
+    await page.getByRole("button", { name: "Start reading" }).click();
+    await expect(page.getByText("1 / 3")).toBeVisible();
+    await page.locator("body").press("Space");
+    await page.locator("body").press("Space");
+    await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+    const starts = await page.evaluate(
+      () =>
+        (window as any).__voiceCalls.filter(
+          (c: string) => c === "voice_start_sentence",
+        ).length,
+    );
+    expect(starts).toBe(1);
+  });
+
+  const confirmScript = [
+    {
+      verdict: { verdict: "confirm", issue: "mismatch" },
+      transcript: "hello there",
+      pending_id: "p1",
+      sample: null,
+    },
+    { verdict: { verdict: "accept" } },
+    { verdict: { verdict: "accept" } },
+  ];
+
+  test("confirm shows the transcript and Keep resolves and advances", async ({
+    page,
+  }) => {
+    await mockTauri(page, { zeroCounts: true, stopScript: confirmScript });
+    await page.goto("/");
+    await page.getByText("Voice", { exact: true }).first().click();
+    await page.getByRole("button", { name: "Start reading" }).click();
+    await page.getByRole("button", { name: "Record" }).click();
+    await page.getByRole("button", { name: "Stop" }).click();
+    await expect(page.getByText("We heard: hello there")).toBeVisible();
+    await page.getByRole("button", { name: "Keep" }).click();
+    await expect(page.getByText("2 / 3")).toBeVisible();
+    const resolved = await page.evaluate(() =>
+      (window as any).__voiceArgs.find(
+        (c: any) => c.cmd === "voice_resolve_pending",
+      ),
+    );
+    expect(resolved.args).toEqual({ pendingId: "p1", keep: true });
+  });
+
+  test("leaving the section with a pending confirm cancels it", async ({
+    page,
+  }) => {
+    await mockTauri(page, { zeroCounts: true, stopScript: confirmScript });
+    await page.goto("/");
+    await page.getByText("Voice", { exact: true }).first().click();
+    await page.getByRole("button", { name: "Start reading" }).click();
+    await page.getByRole("button", { name: "Record" }).click();
+    await page.getByRole("button", { name: "Stop" }).click();
+    await expect(page.getByText("We heard: hello there")).toBeVisible();
+    await page.getByText("General", { exact: true }).first().click();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (window as any).__voiceCalls.includes("voice_cancel_sentence"),
+        ),
+      )
+      .toBe(true);
+  });
+
+  test("overview load failure shows Retry", async ({ page }) => {
+    await mockTauri(page, { zeroCounts: true, failOverview: true });
+    await page.goto("/");
+    await page.getByText("Voice", { exact: true }).first().click();
+    await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+    await page.evaluate(() => ((window as any).__overviewOk = true));
+    await page.getByRole("button", { name: "Retry" }).click();
+    await expect(page.getByText(/about 60 short sentences/i)).toBeVisible();
   });
 });

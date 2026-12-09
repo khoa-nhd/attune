@@ -239,12 +239,16 @@ function App() {
   // A new user with no voice samples lands on Voice to read the first batch.
   const finishOnboarding = async () => {
     setOnboardingStep("done");
-    const overview = await commands.voiceGetOverview();
-    if (
-      overview.status === "ok" &&
-      Object.values(overview.data.counts).every((n) => n === 0)
-    ) {
-      setCurrentSection("voice");
+    try {
+      const overview = await commands.voiceGetOverview();
+      if (
+        overview.status === "ok" &&
+        Object.values(overview.data.counts).every((n) => n === 0)
+      ) {
+        setCurrentSection("voice");
+      }
+    } catch (e) {
+      console.warn("Failed to load voice overview after onboarding:", e);
     }
   };
 
