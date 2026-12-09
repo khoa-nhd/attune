@@ -96,21 +96,30 @@ pub fn resolve_url(index_url: &str, path: &str) -> Result<String> {
     Ok(format!("{}/{}", &clean[..slash], path))
 }
 
-/// Whether a URL may be fetched or followed: https only. Plain http to
-/// localhost / 127.0.0.1 is allowed in debug and test builds.
+/// Whether a URL may be fetched or followed: https only, with no userinfo
+/// (`@`) in the authority. Plain http to localhost / 127.0.0.1 (optional
+/// numeric port) is allowed in debug and test builds.
 pub fn allowed_url(url: &str) -> bool {
-    if url.starts_with("https://") {
-        return true;
-    }
-    if !cfg!(any(debug_assertions, test)) {
-        return false;
-    }
-    let Some(rest) = url.strip_prefix("http://") else {
+    let Some((scheme, rest)) = url.split_once("://") else {
         return false;
     };
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    if authority.is_empty() || authority.contains('@') {
+        return false;
+    }
+    if scheme.eq_ignore_ascii_case("https") {
+        return true;
+    }
+    if !scheme.eq_ignore_ascii_case("http") || !cfg!(any(debug_assertions, test)) {
+        return false;
+    }
     ["localhost", "127.0.0.1"].iter().any(|host| {
-        rest.strip_prefix(host)
-            .is_some_and(|tail| tail.is_empty() || tail.starts_with([':', '/', '?', '#']))
+        authority
+            .strip_prefix(host)
+            .is_some_and(|tail| match tail.strip_prefix(':') {
+                None => tail.is_empty(),
+                Some(port) => !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()),
+            })
     })
 }
 
@@ -199,12 +208,17 @@ where
     Ok(out)
 }
 
+/// Redirect policy: at most 5 hops, and only to allowed URLs.
+pub fn redirect_ok(previous_hops: usize, url: &str) -> bool {
+    previous_hops < 5 && allowed_url(url)
+}
+
 fn make_client() -> Result<reqwest::Client, LibError> {
     let policy = reqwest::redirect::Policy::custom(|attempt| {
-        if attempt.previous().len() >= 5 || !allowed_url(attempt.url().as_str()) {
-            attempt.stop()
-        } else {
+        if redirect_ok(attempt.previous().len(), attempt.url().as_str()) {
             attempt.follow()
+        } else {
+            attempt.stop()
         }
     });
     reqwest::Client::builder()
@@ -419,6 +433,31 @@ mod tests {
         assert!(!allowed_url("http://localhost.evil.com/i.json"));
         assert!(!allowed_url("http://127.0.0.1.evil.com/i.json"));
         assert!(!allowed_url("http://localhost@evil.com/i.json"));
+    }
+
+    #[test]
+    fn url_policy_rejects_userinfo_and_odd_ports() {
+        for bad in [
+            "http://localhost:1@evil.com/",
+            "http://127.0.0.1:1@evil.com/",
+            "http://localhost:80@evil.com",
+            "https://user@evil.com/x.json",
+            "http://localhost:abc/x.json",
+            "http://localhost:/x.json",
+        ] {
+            assert!(!allowed_url(bad), "accepted {bad:?}");
+        }
+        assert!(allowed_url("http://localhost:8080/i.json"));
+        assert!(allowed_url("HTTPS://raw.githubusercontent.com/a.json"));
+    }
+
+    #[test]
+    fn redirect_policy() {
+        assert!(redirect_ok(0, "https://example.com/x.json"));
+        assert!(redirect_ok(4, "https://example.com/x.json"));
+        assert!(!redirect_ok(5, "https://example.com/x.json"));
+        assert!(!redirect_ok(0, "http://example.com/x.json"));
+        assert!(!redirect_ok(0, "http://localhost:1@evil.com/"));
     }
 
     #[test]
