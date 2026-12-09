@@ -14,7 +14,7 @@ use crate::utils;
 use handy_recorder::{Channels, EndReason, ErrorKind, Recorder, RecorderConfig, StartError};
 use log::{debug, error, info, trace, warn};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
 
@@ -348,6 +348,16 @@ pub enum RecordingState {
 /// Whether `state` is a recording owned by `binding_id`.
 fn recording_belongs_to(state: &RecordingState, binding_id: &str) -> bool {
     matches!(state, RecordingState::Recording { binding_id: active } if active == binding_id)
+}
+
+/// Bumps `cancel_generation` and returns true only if `binding_id` owns the
+/// recording in `state`; otherwise changes nothing.
+fn claim_cancel(state: &RecordingState, binding_id: &str, cancel_generation: &AtomicU64) -> bool {
+    if !recording_belongs_to(state, binding_id) {
+        return false;
+    }
+    cancel_generation.fetch_add(1, Ordering::AcqRel);
+    true
 }
 
 #[derive(Clone, Debug)]
@@ -1436,12 +1446,15 @@ impl AudioRecordingManager {
     }
 
     /// Cancels the recording only if `binding_id` owns it, leaving another
-    /// binding's recording (and the cancel generation) untouched.
+    /// binding's recording (and the cancel generation) untouched. The
+    /// ownership check and the cancel share one `state` lock.
     pub fn cancel_recording_for(&self, binding_id: &str) -> bool {
-        if !self.is_recording_for(binding_id) {
+        let state = self.state.lock().unwrap();
+        if !claim_cancel(&state, binding_id, &self.cancel_generation) {
             return false;
         }
-        self.cancel_recording();
+        self.invalidate_recording_readiness();
+        self.cancel_locked(state);
         true
     }
 
@@ -1449,8 +1462,11 @@ impl AudioRecordingManager {
     pub fn cancel_recording(&self) {
         self.invalidate_recording_readiness();
         self.cancel_generation.fetch_add(1, Ordering::AcqRel);
-        let mut state = self.state.lock().unwrap();
+        let state = self.state.lock().unwrap();
+        self.cancel_locked(state);
+    }
 
+    fn cancel_locked(&self, mut state: MutexGuard<'_, RecordingState>) {
         match *state {
             RecordingState::Recording { .. } => {
                 self.set_state(&mut state, RecordingState::Idle);
@@ -1482,6 +1498,24 @@ impl AudioRecordingManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cancel_for_other_binding_leaves_generation_untouched() {
+        let generation = AtomicU64::new(7);
+        let dictation = RecordingState::Recording {
+            binding_id: "transcribe".into(),
+        };
+        assert!(!claim_cancel(&dictation, "voice_training", &generation));
+        assert_eq!(generation.load(Ordering::Acquire), 7);
+        assert!(!claim_cancel(
+            &RecordingState::Idle,
+            "voice_training",
+            &generation
+        ));
+        assert_eq!(generation.load(Ordering::Acquire), 7);
+        assert!(claim_cancel(&dictation, "transcribe", &generation));
+        assert_eq!(generation.load(Ordering::Acquire), 8);
+    }
 
     #[test]
     fn recording_belongs_only_to_its_binding() {

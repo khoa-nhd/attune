@@ -117,12 +117,16 @@ pub fn voice_resolve_pending(
 /// Cancels an in-progress voice recording; nothing is saved.
 #[tauri::command]
 #[specta::specta]
-pub fn voice_cancel_sentence(app: AppHandle) -> Result<(), String> {
-    AppRecorder::new(&app)
-        .rm
-        .cancel_recording_for(VOICE_BINDING_ID);
-    session(&app)?.clear_pending();
-    Ok(())
+pub async fn voice_cancel_sentence(app: AppHandle) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        AppRecorder::new(&app)
+            .rm
+            .cancel_recording_for(VOICE_BINDING_ID);
+        session(&app)?.clear_pending();
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

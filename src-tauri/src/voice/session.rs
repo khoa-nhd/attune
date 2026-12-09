@@ -122,6 +122,7 @@ impl VoiceSession {
         }
     }
 
+    /// Settles a Confirm clip: keep saves it, otherwise it is dropped.
     pub fn resolve(&self, pending_id: &str, keep: bool) -> Result<Option<VoiceSample>, String> {
         let (sentence, audio) = self.pending()?.remove(pending_id).ok_or("not_found")?;
         if keep {
