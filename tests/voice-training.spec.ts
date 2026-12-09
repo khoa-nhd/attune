@@ -132,13 +132,17 @@ const done = {
   accuracy_after: 91.5,
 };
 
-const record = (accepted: boolean, model_id: string | null) => ({
+const record = (
+  accepted: boolean,
+  model_id: string | null,
+  scores: [number, number, number] = [80.0, 70.2, 91.5],
+) => ({
   version: 1,
   model_id,
   base_model: "small_en",
-  accuracy_before: 80.0,
-  accuracy_base: 70.2,
-  accuracy_after: 91.5,
+  accuracy_before: scores[0],
+  accuracy_base: scores[1],
+  accuracy_after: scores[2],
   accepted,
   created_at: 1,
 });
@@ -163,6 +167,7 @@ test.describe("Voice training panel", () => {
 
     await expect(page.getByText(/About ~240 min/)).toBeVisible();
     await page.getByRole("button", { name: /lighter model/i }).click();
+    await expect(page.getByText(/About ~85 min/)).toBeVisible();
     await page.getByRole("button", { name: "Start training" }).click();
     const started = await page.evaluate(() =>
       (window as any).__voiceArgs.find(
@@ -182,7 +187,15 @@ test.describe("Voice training panel", () => {
       "aria-valuenow",
       "42",
     );
-    await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(
+      page.getByRole("button", { name: "Cancelling..." }),
+    ).toBeDisabled();
+    expect(
+      await page.evaluate(() =>
+        (window as any).__voiceCalls.includes("voice_cancel_training"),
+      ),
+    ).toBe(true);
 
     await emit(page, done);
     await expect(page.getByText("80.0%")).toBeVisible();
@@ -313,5 +326,73 @@ test.describe("Voice training panel", () => {
       )
       .toBe(2);
     await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("done with a record from an older job shows a neutral line", async ({
+    page,
+  }) => {
+    await mockTauri(page, {
+      selectedModel: "old",
+      afterDone: record(true, "old", [50, 40, 60]),
+    });
+    await openVoice(page);
+    await page.getByRole("button", { name: "Start training" }).click();
+    await emit(page, done);
+    await expect(page.getByText("91.5%")).toBeVisible();
+    await expect(page.getByText(/new model was not installed/i)).toBeVisible();
+    await expect(page.getByText("Now using your voice model")).toHaveCount(0);
+    await expect(page.getByText("Installed: pick it in Models")).toHaveCount(0);
+  });
+
+  test("a later errored run drops the previous run's scores", async ({
+    page,
+  }) => {
+    await mockTauri(page, {
+      selectedModel: "old",
+      lastTraining: record(true, "old", [50, 40, 60]),
+      afterDone: record(true, "old", [50, 40, 60]),
+    });
+    await openVoice(page);
+    await page.getByRole("button", { name: "Start training" }).click();
+    await emit(page, done);
+    await expect(page.getByText("91.5%")).toBeVisible();
+    await page.getByRole("button", { name: "Start training" }).click();
+    await emit(page, { event: "error", code: "out_of_memory", message: "x" });
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByText("91.5%")).toHaveCount(0);
+    await expect(page.getByText("60.0%")).toBeVisible();
+    await expect(page.getByText("Now using your voice model")).toBeVisible();
+  });
+
+  test("start answering uv_missing shows the install card", async ({
+    page,
+  }) => {
+    await mockTauri(page, { startError: "uv_missing" });
+    await openVoice(page);
+    await page.getByRole("button", { name: "Start training" }).click();
+    await expect(page.getByText(/astral.sh/)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Check again" }),
+    ).toBeVisible();
+  });
+
+  test("probe is not repeated after done or navigation", async ({ page }) => {
+    await mockTauri(page, { afterDone: record(true, "mock") });
+    await openVoice(page);
+    await expect(
+      page.getByRole("button", { name: "Start training" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Start training" }).click();
+    await emit(page, done);
+    await expect(page.getByText("91.5%")).toBeVisible();
+    await page.getByText("General", { exact: true }).first().click();
+    await page.getByText("Voice", { exact: true }).first().click();
+    await expect(page.getByText("91.5%")).toBeVisible();
+    const n = await page.evaluate(
+      () =>
+        (window as any).__voiceCalls.filter((c: string) => c === "voice_probe")
+          .length,
+    );
+    expect(n).toBe(1);
   });
 });

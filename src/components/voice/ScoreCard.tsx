@@ -1,7 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-export type ModelStatus = "using" | "kept" | "installed";
+export type ModelStatus = "using" | "kept" | "installed" | "notInstalled";
 
 interface ScoreCardProps {
   before: number;

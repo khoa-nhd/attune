@@ -109,7 +109,8 @@
       "result": {
         "using": "Now using your voice model",
         "kept": "Kept your current model",
-        "installed": "Installed: pick it in Models"
+        "installed": "Installed: pick it in Models",
+        "notInstalled": "Training finished, but the new model was not installed"
       },
       "errors": {
         "no_model": "Download or select a speech model in Models first.",
@@ -123,7 +124,8 @@
         "uv_env_failed": "Couldn't set up the training tools.",
         "internal": "Training hit an unexpected problem.",
         "generic": "Training failed."
-      }
+      },
+      "cancelling": "Cancelling..."
     }
   },
   "onboarding": {

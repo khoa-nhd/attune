@@ -28,6 +28,8 @@ interface VoiceStore {
   training: TrainingState;
   /** Scores from the most recent `done` event in this session. */
   result: TrainResult | null;
+  /** Cancel was requested; waiting for the terminal event. */
+  cancelling: boolean;
   refreshOverview: () => Promise<void>;
   runProbe: () => Promise<void>;
   startTraining: (tier: string) => Promise<void>;
@@ -39,6 +41,7 @@ interface VoiceStore {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 let trainerListening = false;
+let trainerListenPending = false;
 
 export const useVoiceStore = create<VoiceStore>((set, get) => ({
   overview: null,
@@ -46,6 +49,7 @@ export const useVoiceStore = create<VoiceStore>((set, get) => ({
   probe: { status: "idle" },
   training: { phase: "idle" },
   result: null,
+  cancelling: false,
   refreshOverview: async () => {
     try {
       const result = await commands.voiceGetOverview();
@@ -61,6 +65,7 @@ export const useVoiceStore = create<VoiceStore>((set, get) => ({
     }
   },
   runProbe: async () => {
+    if (get().probe.status === "loading") return;
     set({ probe: { status: "loading" } });
     try {
       const res = await commands.voiceProbe();
@@ -75,26 +80,65 @@ export const useVoiceStore = create<VoiceStore>((set, get) => ({
     }
   },
   startTraining: async (tier) => {
-    set({ training: { phase: "running", stage: "setup", pct: 0, etaS: null } });
-    let res = await commands.voiceStartTraining(tier);
-    if (res.status === "error" && res.error === "training_running") {
+    set({
+      training: { phase: "running", stage: "setup", pct: 0, etaS: null },
+      result: null,
+      cancelling: false,
+    });
+    const attempt = async (): Promise<string | null> => {
+      try {
+        const res = await commands.voiceStartTraining(tier);
+        return res.status === "error" ? res.error : null;
+      } catch (e) {
+        return String(e);
+      }
+    };
+    let error = await attempt();
+    if (error === "training_running") {
       // The previous job's terminal event can arrive just before its slot frees.
       await sleep(1000);
-      res = await commands.voiceStartTraining(tier);
+      error = await attempt();
     }
-    if (res.status === "error") {
-      set({ training: { phase: "error", code: res.error } });
+    if (error === null) return;
+    if (error === "uv_missing") {
+      set({
+        training: { phase: "idle" },
+        probe: { status: "error", code: error },
+      });
+    } else {
+      set({ training: { phase: "error", code: error } });
     }
   },
   cancelTraining: async () => {
-    await commands.voiceCancelTraining();
+    set({ cancelling: true });
+    let error: string | null = null;
+    try {
+      const res = await commands.voiceCancelTraining();
+      if (res.status === "error") error = res.error;
+    } catch (e) {
+      error = String(e);
+    }
+    if (error !== null) {
+      console.error("Failed to cancel training:", error);
+      set({ cancelling: false });
+    }
   },
   initTrainer: () => {
-    if (trainerListening) return;
-    trainerListening = true;
-    void events.voiceTrainerEvent.listen(({ payload }) => {
-      void handleTrainerEvent(payload);
-    });
+    if (trainerListening || trainerListenPending) return;
+    trainerListenPending = true;
+    events.voiceTrainerEvent
+      .listen(({ payload }) => {
+        void handleTrainerEvent(payload);
+      })
+      .then(() => {
+        trainerListening = true;
+      })
+      .catch((e) => {
+        console.error("Failed to listen for trainer events:", e);
+      })
+      .finally(() => {
+        trainerListenPending = false;
+      });
   },
 }));
 
@@ -113,6 +157,7 @@ async function handleTrainerEvent(ev: TrainerEvent) {
     // Re-read the saved record first so the result line matches the scores.
     await refreshOverview();
     useVoiceStore.setState({
+      cancelling: false,
       result: {
         gguf_path: ev.gguf_path,
         base_model: ev.base_model,
@@ -125,6 +170,8 @@ async function handleTrainerEvent(ev: TrainerEvent) {
   } else if (ev.event === "error") {
     await refreshOverview();
     useVoiceStore.setState({
+      result: null,
+      cancelling: false,
       training:
         ev.code === "cancelled"
           ? { phase: "idle" }
