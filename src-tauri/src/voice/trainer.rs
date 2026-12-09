@@ -81,17 +81,33 @@ pub fn parse_line(line: &str) -> Option<TrainerEvent> {
     serde_json::from_str(line.trim()).ok()
 }
 
-/// `uv` on PATH, in `~/.local/bin` or in `~/.cargo/bin`.
+/// `uv` on PATH, in `~/.local/bin`, `~/.cargo/bin` or (macOS) Homebrew's bin.
 pub fn find_uv() -> Option<PathBuf> {
     let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
         .map(|p| std::env::split_paths(&p).collect())
         .unwrap_or_default();
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
-    if let Some(home) = home.map(PathBuf::from) {
+    dirs.extend(extra_uv_dirs(
+        home.map(PathBuf::from).as_deref(),
+        cfg!(target_os = "macos"),
+    ));
+    find_uv_in(&dirs)
+}
+
+/// Where the uv installers put it, which an app started from the Dock or
+/// Start menu may not have on PATH.
+pub fn extra_uv_dirs(home: Option<&Path>, macos: bool) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Some(home) = home {
         dirs.push(home.join(".local").join("bin"));
         dirs.push(home.join(".cargo").join("bin"));
     }
-    find_uv_in(&dirs)
+    if macos {
+        // Homebrew on Apple Silicon and on Intel.
+        dirs.push(PathBuf::from("/opt/homebrew/bin"));
+        dirs.push(PathBuf::from("/usr/local/bin"));
+    }
+    dirs
 }
 
 /// The first dir containing `uv` / `uv.exe`.
@@ -151,7 +167,11 @@ pub fn prune_models(models_dir: &Path, keep: usize, in_use: &str) -> anyhow::Res
     let in_use_file = format!("{in_use}.gguf");
     for (_, name) in models.into_iter().skip(keep) {
         if name != in_use_file {
-            std::fs::remove_file(models_dir.join(&name))?;
+            // A file still held open (e.g. by the transcription worker) stays
+            // until a later prune.
+            if let Err(e) = std::fs::remove_file(models_dir.join(&name)) {
+                log::warn!("Failed to remove old voice model {name}: {e}");
+            }
         }
     }
     Ok(())
@@ -197,9 +217,19 @@ pub fn audio_seconds(wavs: &[PathBuf]) -> f64 {
         .sum()
 }
 
-/// The terminal event to report when the process ended without one.
-pub fn missing_terminal(exit_ok: bool, stderr_tail: &[String]) -> TrainerEvent {
-    if exit_ok {
+/// The terminal event to report when the process ended without one. After
+/// a cancel request any such exit is the cancel, not a failure.
+pub fn missing_terminal(
+    cancel_requested: bool,
+    exit_ok: bool,
+    stderr_tail: &[String],
+) -> TrainerEvent {
+    if cancel_requested {
+        TrainerEvent::Error {
+            code: "cancelled".into(),
+            message: "cancelled".into(),
+        }
+    } else if exit_ok {
         TrainerEvent::Error {
             code: "internal".into(),
             message: "the trainer exited without a result".into(),
@@ -209,6 +239,64 @@ pub fn missing_terminal(exit_ok: bool, stderr_tail: &[String]) -> TrainerEvent {
             code: "uv_env_failed".into(),
             message: stderr_tail.join("\n"),
         }
+    }
+}
+
+/// How installing an improved model went.
+#[derive(Clone, Debug, PartialEq)]
+pub enum InstallStep {
+    /// Not better than the current model; nothing was installed.
+    NotImproved,
+    /// Better, but copying it into the models dir failed.
+    Failed(String),
+    /// Copied in; `selected` when it is now the model in use.
+    Installed { model_id: String, selected: bool },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum NotificationKind {
+    /// "Your voice model is ready: 82 → 95"
+    Ready,
+    /// "Your new voice model is installed: pick it in Models"
+    InstalledNotSelected,
+    /// "Kept your current model: no improvement"
+    Kept,
+}
+
+/// What a finished job reports: the history record's fields, the OS
+/// notification and the failure notice detail, if any.
+#[derive(Clone, Debug, PartialEq)]
+pub struct JobOutcome {
+    pub accepted: bool,
+    pub model_id: Option<String>,
+    pub notification: Option<NotificationKind>,
+    pub failure: Option<String>,
+}
+
+pub fn job_outcome(step: &InstallStep) -> JobOutcome {
+    match step {
+        InstallStep::NotImproved => JobOutcome {
+            accepted: false,
+            model_id: None,
+            notification: Some(NotificationKind::Kept),
+            failure: None,
+        },
+        InstallStep::Failed(e) => JobOutcome {
+            accepted: false,
+            model_id: None,
+            notification: None,
+            failure: Some(format!("install_failed: {e}")),
+        },
+        InstallStep::Installed { model_id, selected } => JobOutcome {
+            accepted: true,
+            model_id: Some(model_id.clone()),
+            notification: Some(if *selected {
+                NotificationKind::Ready
+            } else {
+                NotificationKind::InstalledNotSelected
+            }),
+            failure: None,
+        },
     }
 }
 
@@ -261,6 +349,9 @@ const STDERR_TAIL_LINES: usize = 20;
 
 /// How long `voice_cancel_training` waits for the trainer to stop by itself.
 const CANCEL_GRACE: Duration = Duration::from_secs(10);
+
+/// Wait before retrying to select a freshly installed model.
+const SELECT_RETRY_DELAY: Duration = Duration::from_secs(2);
 
 /// Kept model files: the one in use and the one before it.
 const KEEP_MODELS: usize = 2;
@@ -384,7 +475,6 @@ mod job_object {
 /// `uv` and the trainer it runs.
 struct TrainerProcess {
     child: Mutex<Child>,
-    #[cfg_attr(not(unix), allow(dead_code))]
     pid: u32,
     #[cfg(windows)]
     job: Option<job_object::Job>,
@@ -428,9 +518,24 @@ impl TrainerProcess {
         #[cfg(not(unix))]
         {
             #[cfg(windows)]
-            if let Some(job) = &self.job {
-                job.terminate();
-                return;
+            {
+                if let Some(job) = &self.job {
+                    job.terminate();
+                    return;
+                }
+                // No job object: kill the tree so python can't keep stdout open.
+                use std::os::windows::process::CommandExt;
+                const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+                let killed = Command::new("taskkill")
+                    .args(["/T", "/F", "/PID", &self.pid.to_string()])
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .status();
+                if let Err(e) = killed {
+                    log::warn!("taskkill failed: {e}");
+                }
             }
             if let Ok(mut child) = self.child.try_lock() {
                 let _ = child.kill();
@@ -520,7 +625,7 @@ fn run_probe(cmd: Command) -> Result<ProbeResult, String> {
         }
         _ => {}
     });
-    outcome.unwrap_or_else(|| match missing_terminal(exit_ok, &tail) {
+    outcome.unwrap_or_else(|| match missing_terminal(false, exit_ok, &tail) {
         TrainerEvent::Error { code, message } => {
             log::warn!("Trainer probe ended without a result: {code}: {message}");
             Err(code)
@@ -537,6 +642,8 @@ struct RunningJob {
     process: Arc<TrainerProcess>,
     /// Set by whoever reports the job's one terminal event.
     finished: Arc<AtomicBool>,
+    /// The user asked to stop: an exit without a result is the cancel.
+    cancel_requested: Arc<AtomicBool>,
 }
 
 /// The one training job that may run at a time.
@@ -604,26 +711,28 @@ pub fn start(app: &AppHandle, tier: &str) -> Result<(), String> {
         .join("jobs")
         .join(&job_id);
     std::fs::create_dir_all(&output_dir).map_err(|e| e.to_string())?;
-    let job_file = output_dir.join("job.json");
-    let job = build_job(
-        &job_id,
-        base_model,
-        &samples,
-        &current_model_path,
-        &output_dir,
-    );
-    std::fs::write(&job_file, job.to_string()).map_err(|e| e.to_string())?;
-
-    let cmd = trainer_command(
-        app,
-        &uv,
-        &[
-            OsStr::new("train"),
-            OsStr::new("--job"),
-            job_file.as_os_str(),
-        ],
-    )?;
-    let (process, stdout, stderr) = match TrainerProcess::spawn(cmd) {
+    let spawned = (|| {
+        let job_file = output_dir.join("job.json");
+        let job = build_job(
+            &job_id,
+            base_model,
+            &samples,
+            &current_model_path,
+            &output_dir,
+        );
+        std::fs::write(&job_file, job.to_string()).map_err(|e| e.to_string())?;
+        let cmd = trainer_command(
+            app,
+            &uv,
+            &[
+                OsStr::new("train"),
+                OsStr::new("--job"),
+                job_file.as_os_str(),
+            ],
+        )?;
+        TrainerProcess::spawn(cmd)
+    })();
+    let (process, stdout, stderr) = match spawned {
         Ok(spawned) => spawned,
         Err(e) => {
             let _ = std::fs::remove_dir_all(&output_dir);
@@ -641,6 +750,7 @@ pub fn start(app: &AppHandle, tier: &str) -> Result<(), String> {
         train_ids: Arc::new(train_ids),
         process,
         finished: Arc::new(AtomicBool::new(false)),
+        cancel_requested: Arc::new(AtomicBool::new(false)),
     };
     *current = Some(job.clone());
     drop(current);
@@ -669,7 +779,11 @@ fn run_job(app: &AppHandle, job: RunningJob, stdout: ChildStdout, stderr: ChildS
         TrainerEvent::Probe(_) => {}
     });
     // A no-op when a terminal event was already reported.
-    finish(app, &job, missing_terminal(exit_ok, &tail));
+    finish(
+        app,
+        &job,
+        missing_terminal(job.cancel_requested.load(Ordering::SeqCst), exit_ok, &tail),
+    );
     if let Err(e) = std::fs::remove_dir_all(&job.output_dir) {
         log::warn!("Failed to remove {}: {e}", job.output_dir.display());
     }
@@ -712,26 +826,30 @@ fn finish(app: &AppHandle, job: &RunningJob, event: TrainerEvent) {
 /// marks the job's samples trained and tells the user.
 fn install(app: &AppHandle, job: &RunningJob, result: &TrainResult) {
     let candidate = PathBuf::from(&result.gguf_path);
-    let model_id = if should_accept(result.accuracy_before, result.accuracy_after) {
-        install_model(app, &candidate)
-            .inspect_err(|e| log::error!("Failed to install the voice model: {e}"))
-            .ok()
+    let step = if should_accept(result.accuracy_before, result.accuracy_after) {
+        match install_model(app, &candidate) {
+            Ok((model_id, selected)) => InstallStep::Installed { model_id, selected },
+            Err(e) => {
+                log::error!("Failed to install the voice model: {e}");
+                InstallStep::Failed(e.to_string())
+            }
+        }
     } else {
-        None
+        InstallStep::NotImproved
     };
     let _ = std::fs::remove_file(&candidate);
+    let outcome = job_outcome(&step);
 
-    let accepted = model_id.is_some();
     match voice_dir(app) {
         Ok(dir) => {
             let record = TrainingRecord {
                 version: 0,
-                model_id,
+                model_id: outcome.model_id.clone(),
                 base_model: result.base_model.clone(),
                 accuracy_before: result.accuracy_before,
                 accuracy_base: result.accuracy_base,
                 accuracy_after: result.accuracy_after,
-                accepted,
+                accepted: outcome.accepted,
                 created_at: chrono::Utc::now().timestamp(),
             };
             if let Err(e) = history::append(&dir, record) {
@@ -744,36 +862,55 @@ fn install(app: &AppHandle, job: &RunningJob, result: &TrainResult) {
         Ok(()) => {}
         Err(e) => log::error!("Failed to mark samples trained: {e}"),
     }
-    notify_result(app, accepted, result);
+    if let Some(detail) = outcome.failure {
+        notices::raise(
+            app,
+            Notice::new(NoticeCode::TrainingFailed, NoticeSource::Training).with_detail(detail),
+        );
+    }
+    if let Some(kind) = outcome.notification {
+        notify(app, kind, result);
+    }
 }
 
 /// Copies the candidate into the models dir, selects it the way the Models
-/// page does, and prunes old voice models. Returns the new model id.
-fn install_model(app: &AppHandle, candidate: &Path) -> anyhow::Result<String> {
+/// page does, and prunes old voice models. Returns the new model id and
+/// whether it is now the selected model.
+fn install_model(app: &AppHandle, candidate: &Path) -> anyhow::Result<(String, bool)> {
     let mm = Arc::clone(&app.state::<Arc<ModelManager>>());
     let (model_id, path) = next_model_file(mm.models_dir());
     std::fs::copy(candidate, &path)?;
     mm.rescan_local_models()?;
-    if let Err(e) = switch_active_model(app, &model_id) {
-        log::warn!("Installed {model_id} but could not select it: {e}");
-    }
+    let selected = match switch_active_model(app, &model_id) {
+        Ok(()) => true,
+        Err(e) => {
+            // A rescan already in progress skips ours, so the new file may
+            // not be listed yet; a model load in progress also refuses.
+            log::warn!("Could not select {model_id} ({e}); retrying once");
+            std::thread::sleep(SELECT_RETRY_DELAY);
+            mm.rescan_local_models()?;
+            switch_active_model(app, &model_id)
+                .inspect_err(|e| log::warn!("Installed {model_id} but could not select it: {e}"))
+                .is_ok()
+        }
+    };
     let in_use = get_settings(app).selected_model;
     if let Err(e) = prune_models(mm.models_dir(), KEEP_MODELS, &in_use) {
         log::warn!("Failed to prune old voice models: {e}");
     }
     mm.rescan_local_models()?;
-    Ok(model_id)
+    Ok((model_id, selected))
 }
 
-fn notify_result(app: &AppHandle, accepted: bool, result: &TrainResult) {
+fn notify(app: &AppHandle, kind: NotificationKind, result: &TrainResult) {
     let strings = get_tray_translations(Some(get_settings(app).app_language));
-    let body = if accepted {
-        strings
+    let body = match kind {
+        NotificationKind::Ready => strings
             .voice_model_ready
             .replace("{{before}}", &format_score(result.accuracy_before))
-            .replace("{{after}}", &format_score(result.accuracy_after))
-    } else {
-        strings.voice_model_kept
+            .replace("{{after}}", &format_score(result.accuracy_after)),
+        NotificationKind::InstalledNotSelected => strings.voice_model_installed,
+        NotificationKind::Kept => strings.voice_model_kept,
     };
     if let Err(e) = app
         .notification()
@@ -791,6 +928,7 @@ pub fn cancel(app: &AppHandle) -> Result<(), String> {
     let Some(job) = runner(app).current() else {
         return Ok(());
     };
+    job.cancel_requested.store(true, Ordering::SeqCst);
     std::fs::write(job.output_dir.join("CANCEL"), b"").map_err(|e| e.to_string())?;
     let app = app.clone();
     std::thread::Builder::new()
@@ -807,7 +945,8 @@ pub fn cancel(app: &AppHandle) -> Result<(), String> {
                 return;
             }
             log::warn!("Trainer ignored CANCEL for 10 s; killing it");
-            job.process.kill();
+            // Claim the terminal event before the kill, so the job thread
+            // can't report the killed process as a failure.
             finish(
                 &app,
                 &job,
@@ -816,6 +955,7 @@ pub fn cancel(app: &AppHandle) -> Result<(), String> {
                     message: "stopped after 10 s".into(),
                 },
             );
+            job.process.kill();
         })
         .map_err(|e| e.to_string())?;
     Ok(())
@@ -1048,14 +1188,14 @@ mod tests {
     fn process_without_terminal_line_maps_to_an_error() {
         let tail = vec!["error: No interpreter found".to_string(), "x".to_string()];
         assert_eq!(
-            missing_terminal(false, &tail),
+            missing_terminal(false, false, &tail),
             TrainerEvent::Error {
                 code: "uv_env_failed".into(),
                 message: "error: No interpreter found\nx".into(),
             }
         );
         assert!(matches!(
-            missing_terminal(true, &tail),
+            missing_terminal(false, true, &tail),
             TrainerEvent::Error { code, .. } if code == "internal"
         ));
     }
@@ -1118,6 +1258,87 @@ mod tests {
         assert_eq!(format_score(82.0), "82");
         assert_eq!(format_score(95.5), "95.5");
         assert_eq!(format_score(80.1), "80.1");
+    }
+
+    #[test]
+    fn a_requested_cancel_is_reported_as_cancelled() {
+        let tail = vec!["Traceback ...".to_string()];
+        for exit_ok in [false, true] {
+            assert!(matches!(
+                missing_terminal(true, exit_ok, &tail),
+                TrainerEvent::Error { code, .. } if code == "cancelled"
+            ));
+        }
+    }
+
+    #[test]
+    fn job_outcome_says_ready_only_for_the_selected_model() {
+        assert_eq!(
+            job_outcome(&InstallStep::NotImproved),
+            JobOutcome {
+                accepted: false,
+                model_id: None,
+                notification: Some(NotificationKind::Kept),
+                failure: None,
+            }
+        );
+        assert_eq!(
+            job_outcome(&InstallStep::Installed {
+                model_id: "attune-voice-v2".into(),
+                selected: true,
+            }),
+            JobOutcome {
+                accepted: true,
+                model_id: Some("attune-voice-v2".into()),
+                notification: Some(NotificationKind::Ready),
+                failure: None,
+            }
+        );
+        assert_eq!(
+            job_outcome(&InstallStep::Installed {
+                model_id: "attune-voice-v2".into(),
+                selected: false,
+            }),
+            JobOutcome {
+                accepted: true,
+                model_id: Some("attune-voice-v2".into()),
+                notification: Some(NotificationKind::InstalledNotSelected),
+                failure: None,
+            }
+        );
+        // Better but not installed: a failure, never "no improvement".
+        assert_eq!(
+            job_outcome(&InstallStep::Failed("disk full".into())),
+            JobOutcome {
+                accepted: false,
+                model_id: None,
+                notification: None,
+                failure: Some("install_failed: disk full".into()),
+            }
+        );
+    }
+
+    #[test]
+    fn uv_is_also_looked_for_where_installers_put_it() {
+        let home = Path::new("/home/me");
+        assert_eq!(
+            extra_uv_dirs(Some(home), false),
+            vec![
+                home.join(".local").join("bin"),
+                home.join(".cargo").join("bin")
+            ]
+        );
+        let mac = extra_uv_dirs(Some(home), true);
+        assert!(mac.contains(&PathBuf::from("/opt/homebrew/bin")));
+        assert!(mac.contains(&PathBuf::from("/usr/local/bin")));
+        assert_eq!(
+            extra_uv_dirs(None, true),
+            vec![
+                PathBuf::from("/opt/homebrew/bin"),
+                PathBuf::from("/usr/local/bin")
+            ]
+        );
+        assert!(extra_uv_dirs(None, false).is_empty());
     }
 
     /// Runs the real trainer once (needs uv and network on first use):

@@ -173,13 +173,17 @@ pub async fn voice_probe(app: AppHandle) -> Result<ProbeResult, String> {
 /// Progress and the result arrive as `voice-trainer-event`.
 #[tauri::command]
 #[specta::specta]
-pub fn voice_start_training(app: AppHandle, tier: String) -> Result<(), String> {
-    trainer::start(&app, &tier)
+pub async fn voice_start_training(app: AppHandle, tier: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || trainer::start(&app, &tier))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Asks the running job to stop; it is killed if still running after 10 s.
 #[tauri::command]
 #[specta::specta]
-pub fn voice_cancel_training(app: AppHandle) -> Result<(), String> {
-    trainer::cancel(&app)
+pub async fn voice_cancel_training(app: AppHandle) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || trainer::cancel(&app))
+        .await
+        .map_err(|e| e.to_string())?
 }

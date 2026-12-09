@@ -12,6 +12,7 @@
     "autoLanguage": "Automatisch",
     "otherLanguages": "Weitere Sprachen",
     "voiceModelReady": "Your voice model is ready: {{before}} → {{after}}",
+    "voiceModelInstalled": "Your new voice model is installed: pick it in Models",
     "voiceModelKept": "Kept your current model: no improvement"
   },
   "sidebar": {
