@@ -275,7 +275,8 @@ pub async fn voice_generate_pack(app: AppHandle, request: PackRequest) -> Result
         })
 }
 
-/// Installs a previewed pack. Re-validates and forces `source = Generated`.
+/// Installs generated previews only: the source is forced to `Generated`, so this
+/// can't install a Preset, Library or Imported pack. Re-validates server-side.
 #[tauri::command]
 #[specta::specta]
 pub fn voice_install_pack(app: AppHandle, mut pack: Pack) -> Result<(), String> {
