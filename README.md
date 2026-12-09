@@ -1,58 +1,55 @@
 # Attune
 
-> Attune is a fork of [Handy](https://github.com/cjpais/Handy) by CJ Pais (MIT licensed), extended with per-user voice fine-tuning.
+**Speech-to-text that learns your voice, on your own computer.**
 
-[![Discord](https://img.shields.io/badge/Discord-%235865F2.svg?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/WVBeWsNXK4)
+Attune is for people who speak English with their own accent and are tired of dictation that keeps getting their words wrong, especially technical words. It lets you train a speech recognition model on your own voice, locally. Press a shortcut, speak, and your words appear in any text field, recognised more accurately over time.
 
-**A free, open source, and extensible speech-to-text application that works completely offline.**
+Attune is a fork of [Handy](https://github.com/cjpais/Handy) by CJ Pais (MIT licensed). Handy provides the dictation app; Attune adds per-user voice fine-tuning.
 
-Handy is a cross-platform desktop application that provides simple, privacy-focused speech transcription. Press a shortcut, speak, and have your words appear in any text field. This happens on your own computer without sending any information to the cloud.
+## How it works
 
-## Why Handy?
+Dictation works like Handy: press a shortcut, speak, release, and the text is pasted into the active app. On top of that, Attune adds a **Voice training** section:
 
-Handy was created to fill the gap for a truly open source, extensible speech-to-text tool. As stated on [handy.computer](https://handy.computer):
+1. **General reading.** Read 60 short sentences (about 5 to 10 minutes) chosen to cover sounds that are hard for non-native speakers. You read one sentence at a time. Attune checks each take: silence, clipping, or a take that is much too short or long is rejected and you read it again. If the take looks very different from the sentence, you choose to keep it or re-read it, because an unusual accent is exactly the data that helps. You can read 30 more sentences later for better accuracy.
+2. **Training.** Attune checks your machine and tells you how long training will take. Training runs in the background (LoRA fine-tuning of a Whisper model, then conversion to GGUF) and you get a notification when it ends. Machines that are too weak fall back to custom-word teaching only.
+3. **Score card.** Attune scores the old and new model on sentences held back from training and shows before and after accuracy. The new model is used only if it is clearly better. Otherwise your previous model stays.
+4. **Packs.** A pack is a list of field-specific terms and sentences (software development, medical, business meetings and academic research ship with the app). Read a pack's sentences to train on your jargon, and turn packs on or off. Enabled packs also add their terms as custom words. You can write a pack with an AI helper from a topic and a description, install one from the pack library in this repository, or import and export packs as files. Packs contain text only, never your voice.
+5. **Corrections.** When you fix text in History, Attune collects the fixes. After 20 corrections it asks whether to train on them. It never trains without asking.
 
-- **Free**: Accessibility tooling belongs in everyone's hands, not behind a paywall
-- **Open Source**: Together we can build further. Extend Handy for yourself and contribute to something bigger
-- **Private**: Your voice stays on your computer. Get transcriptions without sending audio to the cloud
-- **Simple**: One tool, one job. Transcribe what you say and put it into a text box
+Training works for English only. There is one voice profile per computer.
 
-## How It Works
+## Requirements
 
-1. **Press** a configurable keyboard shortcut: hold it to record and release to stop, or tap it to toggle recording on and off (Hold-only and Toggle-only modes are also available)
-2. **Speak** your words while the shortcut is active
-3. **Release** and Handy processes your speech using Whisper
-4. **Get** your transcribed text pasted directly into whatever app you're using
+- Windows, macOS or Linux.
+- A microphone.
+- [uv](https://docs.astral.sh/uv/) to run the trainer. Attune does not bundle Python; the first training run lets uv download Python and the training libraries (a few GB). Install uv:
+  - Windows: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
+  - macOS / Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+- A GPU is optional. An NVIDIA GPU with at least 4 GB of VRAM, or an Apple Silicon Mac with 16 GB of RAM, trains fastest. A CPU with 16 GB of RAM works but is slower. With 8 GB of RAM Attune trains the smaller `base.en` model.
 
-The process is entirely local:
+Plain dictation works without uv. Only training needs it.
 
-- Silence is filtered using VAD (Voice Activity Detection) with Silero
-- Transcription uses your choice of models:
-  - **Whisper models** (Small/Medium/Turbo/Large) with GPU acceleration when available
-  - **Parakeet V3** - CPU-optimized model with excellent performance and automatic language detection
-- Works on Windows, macOS, and Linux
+## Privacy
 
-## Quick Start
+- **Your voice never leaves your computer.** Recordings, training and scoring all happen locally.
+- Packs and the AI helper only deal with text. By default the helper uses a model on your machine through Ollama (`http://localhost:11434/v1`). If you choose an online provider (OpenAI, Anthropic, OpenRouter and so on) with your own API key, only the topic and context text you type is sent, never audio or recordings.
+- Library packs are fetched from this repository and checked against a SHA-256 hash before they are installed.
 
-### Installation
+## Installation
 
-1. Download the latest release from the [releases page](https://github.com/cjpais/Handy/releases) or the [website](https://handy.computer)
-   - **macOS**: Also available via [Homebrew cask](https://formulae.brew.sh/cask/handy): `brew install --cask handy`
-   - **Windows**: Also available via [winget](https://github.com/microsoft/winget-pkgs): `winget install cjpais.Handy` \
-     **Note:** The Homebrew cask and winget package are not maintained by the Handy developers.
-   - **Debian/Ubuntu**: Install the downloaded `.deb` with APT so required dependencies are installed automatically:
-     ```bash
-     sudo apt install ./Handy_*.deb
-     ```
-     Do not use `dpkg -i` unless the dependencies are already installed. If you already used it, run `sudo apt --fix-broken install`.
-2. Install the application
-3. Launch Handy and grant necessary system permissions (microphone, accessibility)
-4. Configure your preferred keyboard shortcuts in Settings
-5. Start transcribing!
+Download a release, install it, and grant the microphone (and, on macOS, accessibility) permission. To build from source, see [BUILD.md](BUILD.md).
 
-### Development Setup
+## Credits and license
 
-For detailed build instructions including platform-specific requirements, see [BUILD.md](BUILD.md).
+Attune is built on [Handy](https://github.com/cjpais/Handy) by CJ Pais, released under the MIT License. Handy's license notice is kept in [LICENSE](LICENSE). The Handy name, logo and brand assets are not open source, and Attune does not imply endorsement by or affiliation with Handy.
+
+Speech recognition runs on [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) (MIT), whose Whisper-to-GGUF conversion script is vendored in `trainer/` (see `trainer/src/attune_trainer/vendored/VENDORED.md`).
+
+The rest of this file is Handy's original documentation, which still applies to dictation, shortcuts, the CLI and troubleshooting.
+
+---
+
+## Handy documentation
 
 ## Sponsors
 

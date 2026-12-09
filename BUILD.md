@@ -99,6 +99,20 @@ bun run tauri build
 
 This compiles a release binary and generates platform-specific bundles (deb, rpm, AppImage on Linux; dmg on macOS; msi on Windows).
 
+### Trainer (Python) development setup
+
+The voice trainer lives in `trainer/` and runs through [uv](https://docs.astral.sh/uv/) (install it first, see README). It needs Python 3.11 or 3.12; `trainer/.python-version` pins 3.12 and uv fetches it.
+
+```bash
+cd trainer
+uv sync                 # create trainer/.venv with all dependencies (a few GB: torch, transformers)
+uv run pytest -q        # fast suite
+uv run pytest -q -m slow  # slow tests (downloads models, long)
+uv run attune-trainer probe --train-audio-seconds 600   # check hardware tier
+```
+
+In `bun run tauri dev` the app runs the trainer straight from `trainer/`. In a release build the `trainer/` folder is bundled as a resource (without `.venv`, caches or tests) and uv creates its environment outside the install folder.
+
 ## Linux Install (from source)
 
 The raw binary (`src-tauri/target/release/handy`) cannot run standalone — it needs Tauri resource files (tray icons, sounds, VAD model) to be co-located at the expected path.
