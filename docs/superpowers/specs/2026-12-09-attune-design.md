@@ -9,21 +9,21 @@ Người nói tiếng Anh không bản xứ có giọng riêng nên app nhận g
 
 ## 2. Quyết định đã chốt
 
-| Chủ đề | Quyết định |
-|---|---|
-| Nền tảng | App máy tính (Windows/Mac/Linux), lấy code Handy (MIT, commit `bd77b22`) rồi làm thành app riêng. Giữ LICENSE và ghi công Handy. |
-| Mô hình phát hành | Miễn phí, mã nguồn mở. Bản đầu là bản thử để chính tác giả dùng. |
-| Ngôn ngữ người nói | Chỉ tiếng Anh. |
-| Riêng tư | Giọng nói và file ghi âm không bao giờ rời khỏi máy. Chỉ chữ (chủ đề, mô tả) được gửi đi, và chỉ khi người dùng chọn AI online. |
-| Luyện phổ thông (General) | Bắt buộc trước khi luyện chuyên ngành. Phiên đầu khoảng 5–10 phút (60 câu). Muốn chính xác hơn thì đọc thêm từng phiên 30 câu. Câu soạn sẵn, phủ các âm khó với người không bản xứ. |
-| Luyện chuyên ngành | Tùy chọn. Người dùng nhập **chủ đề + mô tả bối cảnh** (thường làm gì, nói gì với máy tính). AI viết danh sách từ và câu để đọc. App có sẵn 4 gói mẫu. |
-| AI viết bài | Người dùng chọn. Mặc định là AI chạy trên máy (Ollama tại `http://localhost:11434/v1`). Có thể chọn nhà cung cấp online đã có trong Handy (OpenAI, Anthropic, OpenRouter, …) bằng khóa API của mình. |
-| Đọc sai, vấp, ồn | Đọc từng câu một. App tự kiểm tra; câu không đạt thì xin đọc lại (xem §5). |
-| Kết quả | Hiện điểm nhận đúng **trước / sau**. Nếu sau không tốt hơn thì giữ model cũ. |
-| Học tiếp | Người dùng sửa chữ trong Lịch sử thì app gom lại. Gom đủ 20 câu thì hỏi "Luyện thêm với 20 câu này nhé?". Không bao giờ tự luyện mà không hỏi. |
-| Hồ sơ | Một giọng cho mỗi máy, nhiều gói chuyên ngành bật/tắt được. |
-| Máy yếu | Kiểm tra máy, báo trước thời gian, luyện chạy ngầm, xong thì báo. Máy quá yếu thì chỉ dùng cách dạy từ vựng (custom words), không luyện model. |
-| Chia sẻ | Gói chuyên ngành (chỉ chữ, không có giọng) xuất ra hoặc nhập vào bằng file. Thư viện chung trên GitHub có ngay từ bản đầu. 4 gói mẫu đi kèm app. |
+| Chủ đề                    | Quyết định                                                                                                                                                                                           |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nền tảng                  | App máy tính (Windows/Mac/Linux), lấy code Handy (MIT, commit `bd77b22`) rồi làm thành app riêng. Giữ LICENSE và ghi công Handy.                                                                     |
+| Mô hình phát hành         | Miễn phí, mã nguồn mở. Bản đầu là bản thử để chính tác giả dùng.                                                                                                                                     |
+| Ngôn ngữ người nói        | Chỉ tiếng Anh.                                                                                                                                                                                       |
+| Riêng tư                  | Giọng nói và file ghi âm không bao giờ rời khỏi máy. Chỉ chữ (chủ đề, mô tả) được gửi đi, và chỉ khi người dùng chọn AI online.                                                                      |
+| Luyện phổ thông (General) | Bắt buộc trước khi luyện chuyên ngành. Phiên đầu khoảng 5–10 phút (60 câu). Muốn chính xác hơn thì đọc thêm từng phiên 30 câu. Câu soạn sẵn, phủ các âm khó với người không bản xứ.                  |
+| Luyện chuyên ngành        | Tùy chọn. Người dùng nhập **chủ đề + mô tả bối cảnh** (thường làm gì, nói gì với máy tính). AI viết danh sách từ và câu để đọc. App có sẵn 4 gói mẫu.                                                |
+| AI viết bài               | Người dùng chọn. Mặc định là AI chạy trên máy (Ollama tại `http://localhost:11434/v1`). Có thể chọn nhà cung cấp online đã có trong Handy (OpenAI, Anthropic, OpenRouter, …) bằng khóa API của mình. |
+| Đọc sai, vấp, ồn          | Đọc từng câu một. App tự kiểm tra; câu không đạt thì xin đọc lại (xem §5).                                                                                                                           |
+| Kết quả                   | Hiện điểm nhận đúng **trước / sau**. Nếu sau không tốt hơn thì giữ model cũ.                                                                                                                         |
+| Học tiếp                  | Người dùng sửa chữ trong Lịch sử thì app gom lại. Gom đủ 20 câu thì hỏi "Luyện thêm với 20 câu này nhé?". Không bao giờ tự luyện mà không hỏi.                                                       |
+| Hồ sơ                     | Một giọng cho mỗi máy, nhiều gói chuyên ngành bật/tắt được.                                                                                                                                          |
+| Máy yếu                   | Kiểm tra máy, báo trước thời gian, luyện chạy ngầm, xong thì báo. Máy quá yếu thì chỉ dùng cách dạy từ vựng (custom words), không luyện model.                                                       |
+| Chia sẻ                   | Gói chuyên ngành (chỉ chữ, không có giọng) xuất ra hoặc nhập vào bằng file. Thư viện chung trên GitHub có ngay từ bản đầu. 4 gói mẫu đi kèm app.                                                     |
 
 ## 3. Kiến trúc
 
@@ -50,6 +50,7 @@ Bộ test: 12 câu General cố định (`"test": true`) và cứ 5 câu của g
 ## 5. Kiểm tra chất lượng từng câu
 
 Thứ tự kiểm tra (dừng ở luật đầu tiên khớp):
+
 1. Câm: RMS < 0.005 hoặc `last_input_silent()` → **Từ chối** `Silent`.
 2. Quá to: tỉ lệ mẫu có |s| ≥ 0.99 vượt 0.001 → **Từ chối** `TooLoud`.
 3. Số giây / số từ < 0.15 → **Từ chối** `TooShort`; > 2.0 → **Từ chối** `TooLong`.

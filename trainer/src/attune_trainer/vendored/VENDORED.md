@@ -4,12 +4,12 @@ Source: https://github.com/handy-computer/transcribe.cpp
 Commit: `fcdf11ce393741db1bf7a84c9d3b6d74c6684866`
 License: MIT (copied verbatim to `LICENSE` in this directory).
 
-| file here | upstream file |
-| --- | --- |
+| file here            | upstream file                |
+| -------------------- | ---------------------------- |
 | `convert_whisper.py` | `scripts/convert-whisper.py` |
-| `lib/__init__.py` | `scripts/lib/__init__.py` |
+| `lib/__init__.py`    | `scripts/lib/__init__.py`    |
 | `lib/gguf_common.py` | `scripts/lib/gguf_common.py` |
-| `lib/hf_source.py` | `scripts/lib/hf_source.py` |
+| `lib/hf_source.py`   | `scripts/lib/hf_source.py`   |
 
 These are exactly the modules `convert-whisper.py` imports (transitively).
 

@@ -13,7 +13,12 @@ Domain packs add vocabulary and practice sentences for a field of work. The app 
   "description": "One line about who this pack is for.",
   "language": "en",
   "terms": ["term one", "term two"],
-  "sentences": [{ "id": "my-field-01", "text": "A natural sentence a professional would say aloud." }],
+  "sentences": [
+    {
+      "id": "my-field-01",
+      "text": "A natural sentence a professional would say aloud."
+    }
+  ],
   "source": "library",
   "author": "your name (optional)"
 }
