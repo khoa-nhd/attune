@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "packs": [
+    {
+      "id": "software-dev",
+      "title": "Software Development",
+      "description": "Tools, infrastructure and everyday vocabulary for software engineers.",
+      "terms_count": 40,
+      "sentences_count": 30,
+      "path": "packs/software-dev.json",
+      "sha256": "394587cb37ed51e132f187f081e702b48a23ba20354378a48a6e532a1fa7d34d"
+    },
+    {
+      "id": "medical",
+      "title": "Medical and Clinical",
+      "description": "Common clinical terms, conditions and medications used in patient notes.",
+      "terms_count": 40,
+      "sentences_count": 30,
+      "path": "packs/medical.json",
+      "sha256": "e5bb985ed52500a9a056180bea993be00fb102b2caf5fbfa3ec7555c405182de"
+    },
+    {
+      "id": "business-meetings",
+      "title": "Business and Meetings",
+      "description": "Vocabulary for planning, reporting and running meetings in a company.",
+      "terms_count": 40,
+      "sentences_count": 30,
+      "path": "packs/business-meetings.json",
+      "sha256": "20572e335e9a0bfb1ff5ef82b7f54442f0b35952ac26077ea008c3ff583dd487"
+    },
+    {
+      "id": "academic-research",
+      "title": "Academic Research",
+      "description": "Terms used in writing papers, designing studies and discussing results.",
+      "terms_count": 40,
+      "sentences_count": 30,
+      "path": "packs/academic-research.json",
+      "sha256": "f3e2d62b774498b9d40b822a213ff75db99578d6fa7899f0df10179dd2140be4"
+    }
+  ]
+}

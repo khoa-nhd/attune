@@ -10,6 +10,7 @@ use crate::settings::get_settings;
 use crate::voice::corpus::{self, CorpusSentence};
 use crate::voice::history;
 use crate::voice::overview::{build_overview, VoiceOverview};
+use crate::voice::packs::{self, Pack, PackSummary};
 use crate::voice::session::{
     PendingSentence, Recorder, SentenceResult, VoiceSession, VOICE_BINDING_ID,
 };
@@ -156,7 +157,14 @@ pub fn voice_get_overview(app: AppHandle) -> Result<VoiceOverview, String> {
     let all = corpus::load_general(&path).map_err(|e| e.to_string())?;
     let voice_dir = crate::voice::voice_dir(&app).map_err(|e| e.to_string())?;
     let last = history::last(&voice_dir).map_err(|e| e.to_string())?;
-    Ok(build_overview(session.counts()?, &all, &recorded, last))
+    let packs = pack_summaries(&app, &session)?;
+    Ok(build_overview(
+        session.counts()?,
+        &all,
+        &recorded,
+        packs,
+        last,
+    ))
 }
 
 /// Checks the machine and estimates training time for the recorded samples.
@@ -186,4 +194,78 @@ pub async fn voice_cancel_training(app: AppHandle) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || trainer::cancel(&app))
         .await
         .map_err(|e| e.to_string())?
+}
+
+fn pack_summaries(app: &AppHandle, session: &VoiceSession) -> Result<Vec<PackSummary>, String> {
+    let repo = packs::repo(app).map_err(|e| e.to_string())?;
+    let all = repo.list().map_err(|e| e.to_string())?;
+    let enabled = get_settings(app).voice_enabled_packs;
+    Ok(packs::summaries(
+        &all,
+        &enabled,
+        &session.recorded_pack_sentences()?,
+    ))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn voice_list_packs(app: AppHandle) -> Result<Vec<PackSummary>, String> {
+    let session = session(&app)?;
+    pack_summaries(&app, &session)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn voice_set_pack_enabled(app: AppHandle, id: String, enabled: bool) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    settings.voice_enabled_packs.retain(|p| p != &id);
+    if enabled {
+        settings.voice_enabled_packs.push(id);
+    }
+    crate::settings::write_settings(&app, settings);
+    packs::invalidate_cache();
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn voice_remove_pack(app: AppHandle, id: String) -> Result<(), String> {
+    packs::repo(&app)
+        .and_then(|r| r.remove(&id))
+        .map_err(|e| e.to_string())?;
+    let mut settings = get_settings(&app);
+    settings.voice_enabled_packs.retain(|p| p != &id);
+    crate::settings::write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn voice_export_pack(app: AppHandle, id: String, dest: String) -> Result<(), String> {
+    packs::repo(&app)
+        .and_then(|r| r.export(&id, std::path::Path::new(&dest)))
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn voice_import_pack(app: AppHandle, src: String) -> Result<Pack, String> {
+    packs::repo(&app)
+        .and_then(|r| r.import(std::path::Path::new(&src)))
+        .map_err(|e| e.to_string())
+}
+
+/// Unrecorded sentences of a pack, ready for `voice_stop_sentence`.
+#[tauri::command]
+#[specta::specta]
+pub fn voice_pack_sentences(app: AppHandle, id: String) -> Result<Vec<PendingSentence>, String> {
+    let pack = packs::repo(&app)
+        .and_then(|r| r.get(&id))
+        .map_err(|e| e.to_string())?
+        .ok_or("not_found")?;
+    let recorded = session(&app)?
+        .recorded_pack_sentences()?
+        .remove(&id)
+        .unwrap_or_default();
+    Ok(packs::pending_sentences(&pack, &recorded))
 }

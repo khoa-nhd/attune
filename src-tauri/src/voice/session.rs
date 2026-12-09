@@ -177,6 +177,17 @@ impl VoiceSession {
         self.store()?.counts().map_err(|e| e.to_string())
     }
 
+    /// Sentence ids recorded per pack id (`SampleSource::Pack` samples).
+    pub fn recorded_pack_sentences(&self) -> Result<HashMap<String, HashSet<String>>, String> {
+        let mut out: HashMap<String, HashSet<String>> = HashMap::new();
+        for s in self.store()?.samples().map_err(|e| e.to_string())? {
+            if let (SampleSource::Pack { pack_id }, Some(id)) = (s.source, s.sentence_id) {
+                out.entry(pack_id).or_default().insert(id);
+            }
+        }
+        Ok(out)
+    }
+
     /// Sentence ids that already have a recording.
     pub fn recorded_sentence_ids(&self) -> Result<HashSet<String>, String> {
         Ok(self

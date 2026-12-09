@@ -234,6 +234,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         Err(e) => log::error!("Voice store unavailable: {e}"),
     }
 
+    if let Err(e) = voice::packs::install_presets(app_handle) {
+        log::error!("Could not install preset packs: {e:#}");
+    }
+
     // Note: Shortcuts are NOT initialized here.
     // The frontend is responsible for calling the `initialize_shortcuts` command
     // after permissions are confirmed (on macOS) or after onboarding completes.
@@ -842,6 +846,12 @@ pub fn run(cli_args: CliArgs) {
             commands::voice::voice_probe,
             commands::voice::voice_start_training,
             commands::voice::voice_cancel_training,
+            commands::voice::voice_list_packs,
+            commands::voice::voice_set_pack_enabled,
+            commands::voice::voice_remove_pack,
+            commands::voice::voice_export_pack,
+            commands::voice::voice_import_pack,
+            commands::voice::voice_pack_sentences,
             helpers::clamshell::is_laptop,
             notices::get_active_notices,
             notices::dismiss_notice,

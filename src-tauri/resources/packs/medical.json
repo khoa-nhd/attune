@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "id": "medical",
+  "title": "Medical and Clinical",
+  "description": "Common clinical terms, conditions and medications used in patient notes.",
+  "language": "en",
+  "terms": [
+    "hypertension",
+    "diabetes mellitus",
+    "myocardial infarction",
+    "tachycardia",
+    "bradycardia",
+    "pneumonia",
+    "antibiotics",
+    "ibuprofen",
+    "metformin",
+    "lisinopril",
+    "atorvastatin",
+    "insulin",
+    "echocardiogram",
+    "electrocardiogram",
+    "MRI",
+    "CT scan",
+    "biopsy",
+    "hemoglobin",
+    "creatinine",
+    "differential diagnosis",
+    "prognosis",
+    "contraindicated",
+    "subcutaneous",
+    "intravenous",
+    "dyspnea",
+    "edema",
+    "anemia",
+    "sepsis",
+    "arrhythmia",
+    "cardiologist",
+    "oncologist",
+    "radiologist",
+    "anesthesia",
+    "laparoscopic",
+    "hypotension",
+    "glucose",
+    "cholesterol",
+    "thyroid",
+    "osteoporosis",
+    "stroke"
+  ],
+  "sentences": [
+    {
+      "id": "medical-01",
+      "text": "The patient presents with hypertension and was started on lisinopril at ten milligrams daily."
+    },
+    {
+      "id": "medical-02",
+      "text": "He has a history of diabetes mellitus, so we will continue metformin and check his glucose again next week."
+    },
+    {
+      "id": "medical-03",
+      "text": "The electrocardiogram showed tachycardia, and the cardiologist wants an echocardiogram before discharge."
+    },
+    {
+      "id": "medical-04",
+      "text": "Her hemoglobin is low, which is consistent with anemia, and her creatinine is slightly elevated."
+    },
+    {
+      "id": "medical-05",
+      "text": "We suspect pneumonia, so please start intravenous antibiotics after the blood cultures are drawn."
+    },
+    {
+      "id": "medical-06",
+      "text": "The patient reports dyspnea on exertion and mild edema in both ankles."
+    },
+    {
+      "id": "medical-07",
+      "text": "Ibuprofen is contraindicated in this case because of the kidney problems."
+    },
+    {
+      "id": "medical-08",
+      "text": "The radiologist will review the CT scan this afternoon and call with the result."
+    },
+    {
+      "id": "medical-09",
+      "text": "Schedule an MRI of the lumbar spine and refer the patient to physical therapy."
+    },
+    {
+      "id": "medical-10",
+      "text": "The biopsy results will go to the oncologist, who will discuss the prognosis with the family."
+    },
+    {
+      "id": "medical-11",
+      "text": "He received insulin by subcutaneous injection before every meal."
+    },
+    {
+      "id": "medical-12",
+      "text": "My differential diagnosis includes sepsis, so I ordered a full set of labs right away."
+    },
+    {
+      "id": "medical-13",
+      "text": "The monitor shows bradycardia during sleep, but there are no signs of a dangerous arrhythmia."
+    },
+    {
+      "id": "medical-14",
+      "text": "Her cholesterol is high, so I increased the atorvastatin and asked her to change her diet."
+    },
+    {
+      "id": "medical-15",
+      "text": "The surgeon will perform a laparoscopic procedure under general anesthesia tomorrow morning."
+    },
+    {
+      "id": "medical-16",
+      "text": "Her blood pressure dropped, and the nurse reported hypotension shortly after the new medication."
+    },
+    {
+      "id": "medical-17",
+      "text": "The thyroid panel came back normal, but the bone scan points to osteoporosis."
+    },
+    {
+      "id": "medical-18",
+      "text": "He arrived with sudden weakness on one side, and we activated the stroke protocol immediately."
+    },
+    {
+      "id": "medical-19",
+      "text": "The cardiologist ordered an electrocardiogram and a repeat echocardiogram to rule out a myocardial infarction."
+    },
+    {
+      "id": "medical-20",
+      "text": "Continue metformin and monitor the glucose and hemoglobin every three months."
+    },
+    {
+      "id": "medical-21",
+      "text": "We gave the first dose of antibiotics intravenously and then switched to oral tablets."
+    },
+    {
+      "id": "medical-22",
+      "text": "The prognosis is good if the biopsy confirms an early stage and the oncologist can start treatment soon."
+    },
+    {
+      "id": "medical-23",
+      "text": "Please document the edema and dyspnea in the chart before the evening rounds."
+    },
+    {
+      "id": "medical-24",
+      "text": "The radiologist found no abnormal mass on the MRI, so a CT scan is not needed."
+    },
+    {
+      "id": "medical-25",
+      "text": "Lisinopril may be contraindicated if her creatinine keeps rising, so we will check it again tomorrow."
+    },
+    {
+      "id": "medical-26",
+      "text": "I explained to the patient that hypertension and high cholesterol raise the risk of a stroke."
+    },
+    {
+      "id": "medical-27",
+      "text": "The anesthesia team reviewed the allergies before the laparoscopic surgery."
+    },
+    {
+      "id": "medical-28",
+      "text": "Tachycardia with low blood pressure suggests sepsis until proven otherwise."
+    },
+    {
+      "id": "medical-29",
+      "text": "She takes ibuprofen for pain, but with her anemia I would prefer a safer option."
+    },
+    {
+      "id": "medical-30",
+      "text": "Insulin doses should be adjusted if the glucose stays above two hundred after meals."
+    }
+  ],
+  "source": "preset"
+}

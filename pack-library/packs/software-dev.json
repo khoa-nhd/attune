@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "id": "software-dev",
+  "title": "Software Development",
+  "description": "Tools, infrastructure and everyday vocabulary for software engineers.",
+  "language": "en",
+  "terms": [
+    "Kubernetes",
+    "kubectl",
+    "Docker",
+    "PostgreSQL",
+    "GraphQL",
+    "TypeScript",
+    "Terraform",
+    "GitHub",
+    "Redis",
+    "nginx",
+    "OAuth",
+    "webhook",
+    "middleware",
+    "refactor",
+    "regex",
+    "async",
+    "Kafka",
+    "Prometheus",
+    "Grafana",
+    "Jenkins",
+    "Ansible",
+    "microservice",
+    "localhost",
+    "JSON",
+    "YAML",
+    "API",
+    "SDK",
+    "CI/CD",
+    "Rust",
+    "Python",
+    "npm",
+    "monorepo",
+    "Webpack",
+    "MongoDB",
+    "Elasticsearch",
+    "RabbitMQ",
+    "namespace",
+    "endpoint",
+    "rollback",
+    "linter"
+  ],
+  "sentences": [
+    {
+      "id": "software-dev-01",
+      "text": "I ran kubectl get pods and saw that one pod in the production namespace kept restarting."
+    },
+    {
+      "id": "software-dev-02",
+      "text": "Our Kubernetes cluster pulls every Docker image from the private registry before it starts a deployment."
+    },
+    {
+      "id": "software-dev-03",
+      "text": "Please review my pull request on GitHub before the CI/CD pipeline kicks off tonight."
+    },
+    {
+      "id": "software-dev-04",
+      "text": "The Jenkins job failed because the linter found unused imports in the TypeScript files."
+    },
+    {
+      "id": "software-dev-05",
+      "text": "We store user sessions in Redis and keep the permanent records in PostgreSQL."
+    },
+    {
+      "id": "software-dev-06",
+      "text": "The webhook sends a JSON payload to our public endpoint whenever a payment succeeds."
+    },
+    {
+      "id": "software-dev-07",
+      "text": "I need to refactor this middleware so that it stops swallowing errors from the async handlers."
+    },
+    {
+      "id": "software-dev-08",
+      "text": "Can you write a regex that matches every localhost URL in the log output?"
+    },
+    {
+      "id": "software-dev-09",
+      "text": "Terraform creates the network, and then Ansible configures each server after it boots."
+    },
+    {
+      "id": "software-dev-10",
+      "text": "We moved from a single monolith to a microservice layout, and Kafka now carries every event between them."
+    },
+    {
+      "id": "software-dev-11",
+      "text": "Prometheus scrapes the metrics every fifteen seconds, and Grafana draws the dashboards from them."
+    },
+    {
+      "id": "software-dev-12",
+      "text": "The OAuth token expired, so the API returned a four oh one to the client."
+    },
+    {
+      "id": "software-dev-13",
+      "text": "Our SDK is written in Python, but the core library is in Rust for speed."
+    },
+    {
+      "id": "software-dev-14",
+      "text": "Run npm install first, then start the dev server with Webpack in watch mode."
+    },
+    {
+      "id": "software-dev-15",
+      "text": "The team keeps every service in one monorepo so that shared code stays in sync."
+    },
+    {
+      "id": "software-dev-16",
+      "text": "Elasticsearch handles the full text search, while MongoDB stores the product catalog."
+    },
+    {
+      "id": "software-dev-17",
+      "text": "RabbitMQ delivers the jobs to the workers, and failed jobs go to a dead letter queue."
+    },
+    {
+      "id": "software-dev-18",
+      "text": "If the release breaks anything, we can trigger a rollback from the deployment dashboard in one click."
+    },
+    {
+      "id": "software-dev-19",
+      "text": "The GraphQL schema exposes a single endpoint, which makes it easier for the mobile team to query."
+    },
+    {
+      "id": "software-dev-20",
+      "text": "Put nginx in front of the app to terminate TLS and balance the load."
+    },
+    {
+      "id": "software-dev-21",
+      "text": "Please add a YAML file that describes the Docker build and the environment variables."
+    },
+    {
+      "id": "software-dev-22",
+      "text": "I wrote a Terraform module that provisions a PostgreSQL database with automatic backups."
+    },
+    {
+      "id": "software-dev-23",
+      "text": "Each microservice gets its own namespace in Kubernetes, with separate quotas and access rules."
+    },
+    {
+      "id": "software-dev-24",
+      "text": "The async function awaits the Redis call and then returns the parsed JSON to the caller."
+    },
+    {
+      "id": "software-dev-25",
+      "text": "Our Python SDK wraps the API and retries every request that times out."
+    },
+    {
+      "id": "software-dev-26",
+      "text": "Set up Prometheus alerts so that Grafana shows red when the Kafka consumer lag grows."
+    },
+    {
+      "id": "software-dev-27",
+      "text": "The linter runs on every commit, and the Jenkins build refuses to continue if it complains."
+    },
+    {
+      "id": "software-dev-28",
+      "text": "I tested the OAuth flow on localhost before I pushed the middleware to GitHub."
+    },
+    {
+      "id": "software-dev-29",
+      "text": "Use the regex in the config file to decide which TypeScript files Webpack should ignore."
+    },
+    {
+      "id": "software-dev-30",
+      "text": "The npm package depends on a Rust binary, so the monorepo build compiles it first."
+    }
+  ],
+  "source": "preset"
+}

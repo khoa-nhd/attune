@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "id": "business-meetings",
+  "title": "Business and Meetings",
+  "description": "Vocabulary for planning, reporting and running meetings in a company.",
+  "language": "en",
+  "terms": [
+    "stakeholder",
+    "quarterly",
+    "KPI",
+    "roadmap",
+    "agenda",
+    "action items",
+    "deliverable",
+    "onboarding",
+    "forecast",
+    "revenue",
+    "margin",
+    "budget",
+    "headcount",
+    "OKR",
+    "pipeline",
+    "churn",
+    "ROI",
+    "milestone",
+    "synergy",
+    "bandwidth",
+    "offsite",
+    "retrospective",
+    "kickoff",
+    "procurement",
+    "compliance",
+    "invoice",
+    "vendor",
+    "benchmark",
+    "scalable",
+    "deadline",
+    "proposal",
+    "alignment",
+    "follow up",
+    "sync",
+    "escalate",
+    "workflow",
+    "dashboard",
+    "survey",
+    "merger",
+    "executive summary"
+  ],
+  "sentences": [
+    {
+      "id": "business-meetings-01",
+      "text": "Let us start with the agenda and then review the action items from the last meeting."
+    },
+    {
+      "id": "business-meetings-02",
+      "text": "Every stakeholder should receive the quarterly report before the end of the week."
+    },
+    {
+      "id": "business-meetings-03",
+      "text": "Our main KPI this quarter is customer churn, and it dropped by two percent."
+    },
+    {
+      "id": "business-meetings-04",
+      "text": "The roadmap shows three milestone dates, and the first deliverable is due in March."
+    },
+    {
+      "id": "business-meetings-05",
+      "text": "Revenue is ahead of the forecast, but the margin shrank because of higher vendor costs."
+    },
+    {
+      "id": "business-meetings-06",
+      "text": "We need to approve the budget and the headcount plan before the kickoff next Monday."
+    },
+    {
+      "id": "business-meetings-07",
+      "text": "Each team will present its OKR progress and explain what is blocking the pipeline."
+    },
+    {
+      "id": "business-meetings-08",
+      "text": "The ROI of the new onboarding program looks strong based on the latest survey."
+    },
+    {
+      "id": "business-meetings-09",
+      "text": "I do not have the bandwidth to take on another project before the deadline."
+    },
+    {
+      "id": "business-meetings-10",
+      "text": "Let us schedule a quick sync on Thursday to check our alignment on the proposal."
+    },
+    {
+      "id": "business-meetings-11",
+      "text": "If the vendor misses the date again, we will have to escalate to procurement."
+    },
+    {
+      "id": "business-meetings-12",
+      "text": "Compliance asked us to attach every invoice to the expense report."
+    },
+    {
+      "id": "business-meetings-13",
+      "text": "We should benchmark our process against competitors to see if the workflow is scalable."
+    },
+    {
+      "id": "business-meetings-14",
+      "text": "The executive summary needs to fit on one page and highlight the main risks."
+    },
+    {
+      "id": "business-meetings-15",
+      "text": "After the merger, procurement will consolidate the vendor list to reduce costs."
+    },
+    {
+      "id": "business-meetings-16",
+      "text": "The offsite will include a retrospective on last year and planning for the next quarter."
+    },
+    {
+      "id": "business-meetings-17",
+      "text": "I will follow up with each stakeholder and share the updated roadmap by Friday."
+    },
+    {
+      "id": "business-meetings-18",
+      "text": "The dashboard tracks revenue, churn and pipeline value in real time."
+    },
+    {
+      "id": "business-meetings-19",
+      "text": "Please send me the proposal and the budget before the quarterly review."
+    },
+    {
+      "id": "business-meetings-20",
+      "text": "We missed the milestone, so I will escalate the issue and agree on a new deadline."
+    },
+    {
+      "id": "business-meetings-21",
+      "text": "The forecast assumes stable margin, but the headcount increase may change that."
+    },
+    {
+      "id": "business-meetings-22",
+      "text": "A clear agenda keeps the kickoff short and helps every stakeholder prepare."
+    },
+    {
+      "id": "business-meetings-23",
+      "text": "The first deliverable is a workflow document, and the second is an onboarding guide."
+    },
+    {
+      "id": "business-meetings-24",
+      "text": "Our OKR for next quarter is to improve ROI and cut churn by half."
+    },
+    {
+      "id": "business-meetings-25",
+      "text": "The survey showed that clients want better alignment between sales and support."
+    },
+    {
+      "id": "business-meetings-26",
+      "text": "Finance will check each invoice against the vendor contract for compliance."
+    },
+    {
+      "id": "business-meetings-27",
+      "text": "There is no synergy in the merger if we keep two separate pipeline tools."
+    },
+    {
+      "id": "business-meetings-28",
+      "text": "In the retrospective we agreed that our KPI reporting was too slow and should be automated."
+    },
+    {
+      "id": "business-meetings-29",
+      "text": "Let us sync again after the offsite and review the open action items together."
+    },
+    {
+      "id": "business-meetings-30",
+      "text": "A scalable workflow and a realistic deadline are essential to meet the budget and the forecast."
+    }
+  ],
+  "source": "preset"
+}

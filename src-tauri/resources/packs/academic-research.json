@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "id": "academic-research",
+  "title": "Academic Research",
+  "description": "Terms used in writing papers, designing studies and discussing results.",
+  "language": "en",
+  "terms": [
+    "hypothesis",
+    "methodology",
+    "literature review",
+    "peer review",
+    "p-value",
+    "regression",
+    "control group",
+    "sample size",
+    "confounding variable",
+    "correlation",
+    "causation",
+    "meta-analysis",
+    "abstract",
+    "citation",
+    "bibliography",
+    "dissertation",
+    "thesis",
+    "longitudinal",
+    "qualitative",
+    "quantitative",
+    "standard deviation",
+    "null hypothesis",
+    "replication",
+    "dataset",
+    "variance",
+    "statistical significance",
+    "ethics board",
+    "supervisor",
+    "conference",
+    "preprint",
+    "appendix",
+    "theoretical framework",
+    "empirical",
+    "robust",
+    "bias",
+    "interview",
+    "journal",
+    "grant",
+    "co-author",
+    "reproducible"
+  ],
+  "sentences": [
+    {
+      "id": "academic-research-01",
+      "text": "Our hypothesis is that the new teaching method improves test scores in the treatment group."
+    },
+    {
+      "id": "academic-research-02",
+      "text": "The methodology section explains how we chose the sample size and the control group."
+    },
+    {
+      "id": "academic-research-03",
+      "text": "I finished the literature review and added every citation to the bibliography."
+    },
+    {
+      "id": "academic-research-04",
+      "text": "The paper is still under peer review at a leading journal."
+    },
+    {
+      "id": "academic-research-05",
+      "text": "The p-value was below point zero five, so the result has statistical significance."
+    },
+    {
+      "id": "academic-research-06",
+      "text": "We reject the null hypothesis because the regression shows a clear effect."
+    },
+    {
+      "id": "academic-research-07",
+      "text": "Correlation does not imply causation, and a hidden confounding variable could explain the pattern."
+    },
+    {
+      "id": "academic-research-08",
+      "text": "The meta-analysis combines twenty studies and measures the variance between them."
+    },
+    {
+      "id": "academic-research-09",
+      "text": "Please keep the abstract under two hundred and fifty words."
+    },
+    {
+      "id": "academic-research-10",
+      "text": "My supervisor asked me to rewrite the introduction of the dissertation."
+    },
+    {
+      "id": "academic-research-11",
+      "text": "The ethics board approved the interview questions before we contacted any participants."
+    },
+    {
+      "id": "academic-research-12",
+      "text": "This longitudinal study follows the same students for ten years."
+    },
+    {
+      "id": "academic-research-13",
+      "text": "We combine quantitative surveys with qualitative interviews to get a fuller picture."
+    },
+    {
+      "id": "academic-research-14",
+      "text": "The standard deviation is large, which suggests the dataset is noisy."
+    },
+    {
+      "id": "academic-research-15",
+      "text": "Replication is essential, so we shared the code to make the work reproducible."
+    },
+    {
+      "id": "academic-research-16",
+      "text": "I will present the preprint at the conference next month."
+    },
+    {
+      "id": "academic-research-17",
+      "text": "Move the extra tables to the appendix and refer to them in the text."
+    },
+    {
+      "id": "academic-research-18",
+      "text": "The theoretical framework draws on empirical work from psychology and economics."
+    },
+    {
+      "id": "academic-research-19",
+      "text": "A robust model should not change much when we remove a few outliers."
+    },
+    {
+      "id": "academic-research-20",
+      "text": "We tried to reduce bias by randomly assigning participants to each group."
+    },
+    {
+      "id": "academic-research-21",
+      "text": "The grant will pay for two research assistants and the cost of the interviews."
+    },
+    {
+      "id": "academic-research-22",
+      "text": "My co-author is revising the thesis chapter on methodology."
+    },
+    {
+      "id": "academic-research-23",
+      "text": "The reviewers asked for a larger sample size and a stronger control group."
+    },
+    {
+      "id": "academic-research-24",
+      "text": "Every citation in the dissertation must also appear in the bibliography."
+    },
+    {
+      "id": "academic-research-25",
+      "text": "The journal requires the dataset and the analysis code to be reproducible."
+    },
+    {
+      "id": "academic-research-26",
+      "text": "The regression controls for age, so the confounding variable no longer affects the result."
+    },
+    {
+      "id": "academic-research-27",
+      "text": "A qualitative interview study cannot prove causation, but it can generate a new hypothesis."
+    },
+    {
+      "id": "academic-research-28",
+      "text": "Statistical significance alone is not enough, since the variance in the results is also important."
+    },
+    {
+      "id": "academic-research-29",
+      "text": "We submitted the abstract to the conference and uploaded the preprint the same day."
+    },
+    {
+      "id": "academic-research-30",
+      "text": "The meta-analysis found a weak correlation, and the theoretical framework helps to explain why."
+    }
+  ],
+  "source": "preset"
+}

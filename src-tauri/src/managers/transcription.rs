@@ -516,6 +516,17 @@ impl TranscriptionManager {
         }
     }
 
+    /// Settings with `custom_words` extended by the terms of enabled domain packs.
+    fn effective_settings(&self) -> AppSettings {
+        let mut settings = get_settings(&self.app_handle);
+        settings.custom_words = crate::voice::packs::effective_for_app(
+            &self.app_handle,
+            &settings.custom_words,
+            &settings.voice_enabled_packs,
+        );
+        settings
+    }
+
     pub fn load_model(&self, model_id: &str) -> Result<()> {
         self.load_model_with_device(model_id, None)
     }
@@ -1020,7 +1031,7 @@ impl TranscriptionManager {
             Some(outcome) => outcome,
             None => self.decode_batch(audio)?,
         };
-        let settings = get_settings(&self.app_handle);
+        let settings = self.effective_settings();
         let language = outcome
             .setup
             .spoken_language(outcome.model_detected_language.as_deref());
@@ -1084,7 +1095,7 @@ impl TranscriptionManager {
             return Err(anyhow::anyhow!("Model is not loaded for transcription."));
         };
 
-        let settings = get_settings(&self.app_handle);
+        let settings = self.effective_settings();
         // Validate against the model that's actually loaded (which can differ
         // from settings.selected_model when a caller loaded a specific model —
         // e.g. the --transcribe-file path's --model), not the persisted
