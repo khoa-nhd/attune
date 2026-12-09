@@ -236,6 +236,18 @@ function App() {
     }
   };
 
+  // A new user with no voice samples lands on Voice to read the first batch.
+  const finishOnboarding = async () => {
+    setOnboardingStep("done");
+    const overview = await commands.voiceGetOverview();
+    if (
+      overview.status === "ok" &&
+      Object.values(overview.data.counts).every((n) => n === 0)
+    ) {
+      setCurrentSection("voice");
+    }
+  };
+
   // Debug: the real onboarding from Welcome, for testing it end to end.
   const runOnboarding = () => {
     clearOnboardingProgress();
@@ -293,7 +305,7 @@ function App() {
       </>
     );
   } else if (onboardingStep === "flow") {
-    content = <OnboardingFlow onComplete={() => setOnboardingStep("done")} />;
+    content = <OnboardingFlow onComplete={finishOnboarding} />;
   } else if (onboardingStep === "permissions") {
     content = (
       <ReturningPermissions

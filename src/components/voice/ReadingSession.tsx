@@ -1,0 +1,201 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { convertFileSrc } from "@tauri-apps/api/core";
+import {
+  commands,
+  type PendingSentence,
+  type QualityIssue,
+  type SentenceResult,
+} from "@/bindings";
+import { Button } from "../ui/Button";
+import { SentenceCard, type CardStatus } from "./SentenceCard";
+
+interface ReadingSessionProps {
+  sentences: PendingSentence[];
+  onFinished: () => void;
+}
+
+const KNOWN_ERRORS = [
+  "already_recording",
+  "no_model",
+  "no_audio",
+  "voice_unavailable",
+  "not_found",
+];
+
+// Space toggles recording unless the user is typing or on a control that
+// already handles Space itself.
+const isTypingTarget = (target: EventTarget | null) => {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target.tagName)
+  );
+};
+
+export const ReadingSession: React.FC<ReadingSessionProps> = ({
+  sentences,
+  onFinished,
+}) => {
+  const { t } = useTranslation();
+  const [index, setIndex] = useState(0);
+  const [status, setStatus] = useState<CardStatus>("idle");
+  const [issue, setIssue] = useState<QualityIssue | undefined>();
+  const [result, setResult] = useState<SentenceResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [lastSampleId, setLastSampleId] = useState<string | null>(null);
+  const [finished, setFinished] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const recordingRef = useRef(false);
+
+  const errorMessage = useCallback(
+    (code: string) =>
+      KNOWN_ERRORS.includes(code)
+        ? t(`voice.errors.${code}`)
+        : t("voice.errors.unknown", { error: code }),
+    [t],
+  );
+
+  // Leaving mid-take must not leave the microphone open.
+  useEffect(
+    () => () => {
+      audioRef.current?.pause();
+      if (recordingRef.current) {
+        void commands.voiceCancelSentence();
+      }
+    },
+    [],
+  );
+
+  const advance = (sampleId: string | null | undefined) => {
+    if (sampleId) setLastSampleId(sampleId);
+    setResult(null);
+    setIssue(undefined);
+    setStatus("idle");
+    if (index + 1 >= sentences.length) {
+      setFinished(true);
+    } else {
+      setIndex(index + 1);
+    }
+  };
+
+  const record = async () => {
+    setError(null);
+    const res = await commands.voiceStartSentence();
+    if (res.status === "ok") {
+      recordingRef.current = true;
+      setStatus("recording");
+    } else {
+      setError(errorMessage(res.error));
+    }
+  };
+
+  const stop = async () => {
+    setStatus("processing");
+    const res = await commands.voiceStopSentence(sentences[index]);
+    recordingRef.current = false;
+    if (res.status === "error") {
+      setError(errorMessage(res.error));
+      setStatus("idle");
+      return;
+    }
+    const verdict = res.data.verdict;
+    if (verdict.verdict === "accept") {
+      advance(res.data.sample?.id);
+    } else {
+      setResult(res.data);
+      setIssue(verdict.issue);
+      setStatus(verdict.verdict);
+    }
+  };
+
+  const retry = async () => {
+    setError(null);
+    // A confirm clip is held until the user decides; discard it.
+    if (status === "confirm" && result?.pending_id) {
+      const res = await commands.voiceResolvePending(result.pending_id, false);
+      if (res.status === "error") {
+        setError(errorMessage(res.error));
+        return;
+      }
+    }
+    setResult(null);
+    setIssue(undefined);
+    setStatus("idle");
+  };
+
+  const keep = async () => {
+    if (!result?.pending_id) return;
+    setError(null);
+    const res = await commands.voiceResolvePending(result.pending_id, true);
+    if (res.status === "error") {
+      setError(errorMessage(res.error));
+      return;
+    }
+    advance(res.data?.id);
+  };
+
+  const play = async () => {
+    if (!lastSampleId) return;
+    const res = await commands.voiceSamplePath(lastSampleId);
+    if (res.status === "error") {
+      setError(errorMessage(res.error));
+      return;
+    }
+    audioRef.current?.pause();
+    const audio = new Audio(convertFileSrc(res.data, "asset"));
+    audioRef.current = audio;
+    audio.play().catch((e) => console.warn("Playback failed:", e));
+  };
+
+  // Keep the latest handlers reachable from one stable key listener.
+  const handlersRef = useRef({ record, stop });
+  handlersRef.current = { record, stop };
+  const statusRef = useRef(status);
+  statusRef.current = status;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat || isTypingTarget(e.target)) return;
+      if (statusRef.current === "idle") {
+        e.preventDefault();
+        void handlersRef.current.record();
+      } else if (statusRef.current === "recording") {
+        e.preventDefault();
+        void handlersRef.current.stop();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  if (finished) {
+    return (
+      <div className="bg-background border border-line rounded-lg p-6 text-center space-y-4">
+        <h2 className="text-xl font-medium">{t("voice.finished.title")}</h2>
+        <p className="text-sm text-ink-3">
+          {t("voice.finished.body", { count: sentences.length })}
+        </p>
+        <Button onClick={onFinished}>{t("voice.finished.continue")}</Button>
+      </div>
+    );
+  }
+
+  return (
+    <SentenceCard
+      text={sentences[index].text}
+      position={index + 1}
+      total={sentences.length}
+      status={status}
+      issue={issue}
+      transcript={result?.transcript}
+      error={error}
+      canPlay={lastSampleId !== null}
+      onRecord={record}
+      onStop={stop}
+      onRetry={retry}
+      onKeep={keep}
+      onPlay={play}
+    />
+  );
+};

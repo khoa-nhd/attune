@@ -1,4 +1,7 @@
 pub mod corpus;
+pub mod history;
+pub mod overview;
+pub mod packs;
 pub mod quality;
 pub mod session;
 pub mod store;

@@ -834,6 +834,7 @@ pub fn run(cli_args: CliArgs) {
             commands::voice::voice_cancel_sentence,
             commands::voice::voice_sample_path,
             commands::voice::voice_next_general_batch,
+            commands::voice::voice_get_overview,
             helpers::clamshell::is_laptop,
             notices::get_active_notices,
             notices::dismiss_notice,

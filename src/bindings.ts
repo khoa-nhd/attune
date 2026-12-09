@@ -1083,6 +1083,14 @@ async voiceNextGeneralBatch() : Promise<Result<CorpusSentence[], string>> {
     else return { status: "error", error: e  as any };
 }
 },
+async voiceGetOverview() : Promise<Result<VoiceOverview, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_get_overview") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 /**
  * Stub implementation for non-macOS platforms
  * Always returns false since laptop detection is macOS-specific
@@ -1430,6 +1438,10 @@ export type OverlayPosition = "top" | "bottom"
  * streaming mode (that is driven purely by model capability).
  */
 export type OverlayStyle = "none" | "minimal" | "live"
+/**
+ * Stub: Task 10 replaces this in place.
+ */
+export type PackSummary = Record<string, never>
 export type PaginatedHistory = { entries: HistoryEntry[]; has_more: boolean }
 export type PasteMethod = "ctrl_v" | "direct" | "none" | "shift_insert" | "ctrl_shift_v" | "external_script"
 export type PendingSentence = { sentence_id: string | null; text: string; source: SampleSource; split: Split }
@@ -1477,6 +1489,7 @@ export type RecordingStateEvent = { phase: RecordingPhase }
  * A retired ONNX model found on disk.
  */
 export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
+export type SampleCounts = { train: number; test: number; untrained_corrections: number }
 export type SampleSource = { kind: "general" } | { kind: "pack"; pack_id: string } | { kind: "correction" }
 export type SecretMap = Partial<{ [key in string]: string }>
 export type SecureInputStatus = { 
@@ -1570,6 +1583,10 @@ export type StreamWorkKind = "transcribing" | "polishing"
  * and `Dark` force one of the two palettes Handy already ships.
  */
 export type Theme = "system" | "light" | "dark"
+/**
+ * Stub: Task 8 replaces this in place.
+ */
+export type TrainingRecord = Record<string, never>
 export type TranscribeAcceleratorSetting = "auto" | "cpu" | "gpu"
 /**
  * Emitted when a dictation finishes (not on cancel); onboarding uses it to measure speed.
@@ -1614,6 +1631,7 @@ export type TranscriptionOutcome =
 "failed"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
 export type VadBackend = "silero" | "earshot"
+export type VoiceOverview = { counts: SampleCounts; general_done: boolean; can_train: boolean; packs: PackSummary[]; last_training: TrainingRecord | null }
 export type VoiceSample = { id: string; sentence_id: string | null; text: string; wav_file: string; source: SampleSource; split: Split; recorded_at: number; trained: boolean }
 export type WindowsMicrophonePermissionStatus = { supported: boolean; overall_access: PermissionAccess; device_access: PermissionAccess; app_access: PermissionAccess; desktop_app_access: PermissionAccess }
 

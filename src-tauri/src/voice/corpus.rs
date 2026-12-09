@@ -78,14 +78,24 @@ fn pick_train(pool: &[&CorpusSentence], n: usize) -> Vec<CorpusSentence> {
     out
 }
 
+/// True once the first session is complete: every test sentence and at least
+/// `FIRST_SESSION_TRAIN` train sentences are recorded.
+pub fn general_done(corpus: &[CorpusSentence], recorded_ids: &HashSet<String>) -> bool {
+    let tests_done = corpus
+        .iter()
+        .filter(|s| s.test)
+        .all(|s| recorded_ids.contains(&s.id));
+    let recorded_train = corpus
+        .iter()
+        .filter(|s| !s.test && recorded_ids.contains(&s.id))
+        .count();
+    tests_done && recorded_train >= FIRST_SESSION_TRAIN
+}
+
 pub fn next_batch(
     corpus: &[CorpusSentence],
     recorded_ids: &HashSet<String>,
 ) -> Vec<CorpusSentence> {
-    let recorded_total = corpus
-        .iter()
-        .filter(|s| recorded_ids.contains(&s.id))
-        .count();
     let recorded_train = corpus
         .iter()
         .filter(|s| !s.test && recorded_ids.contains(&s.id))
@@ -94,8 +104,7 @@ pub fn next_batch(
         .iter()
         .filter(|s| !s.test && !recorded_ids.contains(&s.id))
         .collect();
-    let first_session_size = FIRST_SESSION_TRAIN + corpus.iter().filter(|s| s.test).count();
-    if recorded_total < first_session_size {
+    if !general_done(corpus, recorded_ids) {
         // First session, possibly interrupted: offer every unrecorded test sentence.
         let mut batch: Vec<CorpusSentence> = corpus
             .iter()
@@ -248,5 +257,33 @@ mod tests {
         let c = real();
         let all: HashSet<String> = c.iter().map(|s| s.id.clone()).collect();
         assert!(next_batch(&c, &all).is_empty());
+    }
+
+    #[test]
+    fn general_done_needs_all_tests_and_48_train() {
+        let c = real();
+        assert!(!general_done(&c, &HashSet::new()));
+        let first = next_batch(&c, &HashSet::new());
+        let all: HashSet<String> = first.iter().map(|s| s.id.clone()).collect();
+        assert!(general_done(&c, &all));
+        // One test sentence missing.
+        let mut missing_test = all.clone();
+        let t = first.iter().find(|s| s.test).unwrap();
+        missing_test.remove(&t.id);
+        assert!(!general_done(&c, &missing_test));
+        // One train sentence short.
+        let mut short_train = all.clone();
+        let tr = first.iter().find(|s| !s.test).unwrap();
+        short_train.remove(&tr.id);
+        assert!(!general_done(&c, &short_train));
+    }
+
+    #[test]
+    fn general_done_agrees_with_next_batch_mode() {
+        let c = real();
+        let first = next_batch(&c, &HashSet::new());
+        let all: HashSet<String> = first.iter().map(|s| s.id.clone()).collect();
+        assert_eq!(next_batch(&c, &all).len(), NEXT_SESSION_SIZE);
+        assert!(general_done(&c, &all));
     }
 }

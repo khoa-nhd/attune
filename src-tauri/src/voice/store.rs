@@ -32,8 +32,6 @@ pub struct VoiceSample {
     pub trained: bool,
 }
 
-// Used by later tasks.
-#[allow(dead_code)]
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Type)]
 pub struct SampleCounts {
     pub train: u32,
@@ -136,7 +134,6 @@ impl VoiceStore {
         self.root.join(&sample.wav_file)
     }
 
-    #[allow(dead_code)] // Used by later tasks.
     pub fn counts(&self) -> Result<SampleCounts> {
         let mut c = SampleCounts {
             train: 0,

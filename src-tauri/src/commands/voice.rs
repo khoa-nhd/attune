@@ -8,6 +8,7 @@ use crate::managers::model::ModelManager;
 use crate::managers::transcription::TranscriptionManager;
 use crate::settings::get_settings;
 use crate::voice::corpus::{self, CorpusSentence};
+use crate::voice::overview::{build_overview, VoiceOverview};
 use crate::voice::session::{
     PendingSentence, Recorder, SentenceResult, VoiceSession, VOICE_BINDING_ID,
 };
@@ -142,4 +143,14 @@ pub fn voice_next_general_batch(app: AppHandle) -> Result<Vec<CorpusSentence>, S
     let path = corpus::general_path(&app).map_err(|e| e.to_string())?;
     let all = corpus::load_general(&path).map_err(|e| e.to_string())?;
     Ok(corpus::next_batch(&all, &recorded))
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn voice_get_overview(app: AppHandle) -> Result<VoiceOverview, String> {
+    let session = session(&app)?;
+    let recorded = session.recorded_sentence_ids()?;
+    let path = corpus::general_path(&app).map_err(|e| e.to_string())?;
+    let all = corpus::load_general(&path).map_err(|e| e.to_string())?;
+    Ok(build_overview(session.counts()?, &all, &recorded))
 }

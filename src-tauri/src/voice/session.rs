@@ -155,6 +155,10 @@ impl VoiceSession {
         Ok(store.wav_path(&sample).to_string_lossy().into_owned())
     }
 
+    pub fn counts(&self) -> Result<super::store::SampleCounts, String> {
+        self.store()?.counts().map_err(|e| e.to_string())
+    }
+
     /// Sentence ids that already have a recording.
     pub fn recorded_sentence_ids(&self) -> Result<HashSet<String>, String> {
         Ok(self

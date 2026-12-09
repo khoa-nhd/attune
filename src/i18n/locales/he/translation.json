@@ -19,7 +19,58 @@
     "postProcessing": "עיבוד משלים",
     "history": "היסטוריה",
     "debug": "ניפוי שגיאות",
-    "about": "אודות"
+    "about": "אודות",
+    "voice": "Voice"
+  },
+  "voice": {
+    "welcome": {
+      "title": "Teach Attune your voice",
+      "body": "Read about 60 short sentences, ~8 minutes, so Attune learns your voice.",
+      "start": "Start reading"
+    },
+    "status": {
+      "title": "Your recordings",
+      "counts": "{{train}} training and {{test}} test sentences recorded",
+      "continue": "Continue reading",
+      "readMore": "Read more sentences",
+      "nothingLeft": "You have read every sentence available."
+    },
+    "packs": {
+      "title": "Packs",
+      "locked": "Finish the first reading session to unlock packs.",
+      "none": "No packs yet."
+    },
+    "session": {
+      "progress": "{{current}} / {{total}}",
+      "record": "Record",
+      "stop": "Stop",
+      "readAgain": "Read again",
+      "keep": "Keep",
+      "playLast": "Play last clip",
+      "weHeard": "We heard: {{transcript}}",
+      "processing": "Checking your recording...",
+      "spaceHint": "Press Space to start or stop recording."
+    },
+    "finished": {
+      "title": "All done",
+      "body": "{{count}} sentences recorded. Attune now has samples of your voice.",
+      "continue": "Continue"
+    },
+    "issues": {
+      "silent": "We didn't hear anything. Check your microphone and try again.",
+      "too_loud": "That was too loud or distorted. Move back a little and try again.",
+      "too_short": "That was too short. Read the whole sentence.",
+      "too_long": "That took too long. Read the sentence at a natural pace.",
+      "mismatch": "That doesn't look like the sentence on screen."
+    },
+    "errors": {
+      "already_recording": "A recording is already in progress.",
+      "no_model": "Download or select a speech model in Models first",
+      "no_audio": "No audio was captured. Check your microphone.",
+      "voice_unavailable": "Voice training is unavailable right now.",
+      "not_found": "That recording could not be found.",
+      "unknown": "Something went wrong: {{error}}"
+    }
   },
   "onboarding": {
     "customModelDescription": "לא נתמך באופן רשמי",
@@ -884,7 +935,7 @@
       },
       "credit": {
         "title": "Credits",
-"description": "Attune is a fork of Handy by CJ Pais, used under the MIT license.",
+        "description": "Attune is a fork of Handy by CJ Pais, used under the MIT license.",
         "button": "Handy"
       },
       "sourceCode": {
