@@ -223,7 +223,7 @@
     },
     {
       "id": "g023",
-      "text": "Please walk up the road and look at that dark cloud.",
+      "text": "We walked up the road and looked at that dark cloud.",
       "tags": [
         "final_consonant",
         "linking",
@@ -233,7 +233,7 @@
     },
     {
       "id": "g024",
-      "text": "The cat sat on the mat and ate a fat rat.",
+      "text": "She sat on the back step and ate a big snack.",
       "tags": [
         "final_consonant",
         "short_long_vowel",
@@ -283,7 +283,7 @@
     },
     {
       "id": "g029",
-      "text": "My friend sent a text about the next train to Spain.",
+      "text": "My friend sent a photograph of the next train to Spain.",
       "tags": [
         "consonant_cluster",
         "final_consonant",
@@ -363,7 +363,7 @@
     },
     {
       "id": "g037",
-      "text": "He hit the wheel with his fist and ran to the field.",
+      "text": "He hit the wheel with his fist and ran to the shed.",
       "tags": [
         "short_long_vowel",
         "final_consonant",
@@ -843,7 +843,7 @@
     },
     {
       "id": "g085",
-      "text": "Put it on and take it off at the end of an hour.",
+      "text": "Please record the time and present the record at the end of an hour.",
       "tags": [
         "linking",
         "schwa",
@@ -903,7 +903,7 @@
     },
     {
       "id": "g091",
-      "text": "Take it easy and think about it for an hour.",
+      "text": "I object to that object on the table, so take it away.",
       "tags": [
         "linking",
         "th",
@@ -1033,7 +1033,7 @@
     },
     {
       "id": "g104",
-      "text": "I wish I could visit Venice and watch the boats move.",
+      "text": "She wished to visit Venice and watched the boats move.",
       "tags": [
         "v_w",
         "sh_ch",

@@ -82,15 +82,31 @@ pub fn next_batch(
     corpus: &[CorpusSentence],
     recorded_ids: &HashSet<String>,
 ) -> Vec<CorpusSentence> {
-    let first = !corpus.iter().any(|s| recorded_ids.contains(&s.id));
+    let recorded_total = corpus
+        .iter()
+        .filter(|s| recorded_ids.contains(&s.id))
+        .count();
+    let recorded_train = corpus
+        .iter()
+        .filter(|s| !s.test && recorded_ids.contains(&s.id))
+        .count();
     let train: Vec<&CorpusSentence> = corpus
         .iter()
         .filter(|s| !s.test && !recorded_ids.contains(&s.id))
         .collect();
-    if first {
-        let mut batch: Vec<CorpusSentence> = corpus.iter().filter(|s| s.test).cloned().collect();
+    let first_session_size = FIRST_SESSION_TRAIN + corpus.iter().filter(|s| s.test).count();
+    if recorded_total < first_session_size {
+        // First session, possibly interrupted: offer every unrecorded test sentence.
+        let mut batch: Vec<CorpusSentence> = corpus
+            .iter()
+            .filter(|s| s.test && !recorded_ids.contains(&s.id))
+            .cloned()
+            .collect();
         batch.sort_by(|a, b| a.id.cmp(&b.id));
-        batch.extend(pick_train(&train, FIRST_SESSION_TRAIN));
+        batch.extend(pick_train(
+            &train,
+            FIRST_SESSION_TRAIN.saturating_sub(recorded_train),
+        ));
         batch
     } else {
         pick_train(&train, NEXT_SESSION_SIZE)
@@ -207,6 +223,24 @@ mod tests {
         let ids: Vec<_> = next_batch(&c, &r).into_iter().map(|s| s.id).collect();
         // b covers both tags; then the set resets and ties go to lowest id.
         assert_eq!(ids, vec!["b", "a", "c", "d"]);
+    }
+
+    #[test]
+    fn interrupted_first_session_resumes_with_remaining_test_sentences() {
+        let c = real();
+        let first = next_batch(&c, &HashSet::new());
+        let recorded: HashSet<String> = first
+            .iter()
+            .filter(|s| s.test)
+            .take(5)
+            .chain(first.iter().filter(|s| !s.test).take(15))
+            .map(|s| s.id.clone())
+            .collect();
+        assert_eq!(recorded.len(), 20);
+        let b = next_batch(&c, &recorded);
+        assert_eq!(b.iter().filter(|s| s.test).count(), 7);
+        assert_eq!(b.iter().filter(|s| !s.test).count(), 33);
+        assert!(b.iter().all(|s| !recorded.contains(&s.id)));
     }
 
     #[test]
