@@ -1167,6 +1167,28 @@ async voiceImportPack(src: string) : Promise<Result<Pack, string>> {
 }
 },
 /**
+ * Generates a pack preview with the configured LLM. Nothing is installed.
+ */
+async voiceGeneratePack(request: PackRequest) : Promise<Result<Pack, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_generate_pack", { request }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Installs a previewed pack. Re-validates and forces `source = Generated`.
+ */
+async voiceInstallPack(pack: Pack) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_install_pack", { pack }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Unrecorded sentences of a pack, ready for `voice_stop_sentence`.
  */
 async voicePackSentences(id: string) : Promise<Result<PendingSentence[], string>> {
@@ -1285,7 +1307,15 @@ spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: bo
 /**
  * Ids of enabled domain packs; their terms join `custom_words` at transcription time.
  */
-voice_enabled_packs?: string[]; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+voice_enabled_packs?: string[]; 
+/**
+ * Post-processing provider id used by the AI pack generator.
+ */
+pack_generator_provider_id?: string; 
+/**
+ * Model used by the AI pack generator.
+ */
+pack_generator_model?: string; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -1535,6 +1565,7 @@ export type OverlayPosition = "top" | "bottom"
  */
 export type OverlayStyle = "none" | "minimal" | "live"
 export type Pack = { schema: number; id: string; title: string; description: string; language: string; terms: string[]; sentences: PackSentence[]; source: PackSource; author?: string | null }
+export type PackRequest = { topic: string; context: string }
 export type PackSentence = { id: string; text: string }
 export type PackSource = "preset" | "generated" | "library" | "imported"
 export type PackSummary = { id: string; title: string; source: PackSource; enabled: boolean; recorded: number; total: number }

@@ -8,6 +8,7 @@ use crate::managers::model::ModelManager;
 use crate::managers::transcription::TranscriptionManager;
 use crate::settings::get_settings;
 use crate::voice::corpus::{self, CorpusSentence};
+use crate::voice::generator::{self, PackRequest};
 use crate::voice::history;
 use crate::voice::overview::{build_overview, VoiceOverview};
 use crate::voice::packs::{self, Pack, PackSummary};
@@ -259,6 +260,35 @@ pub fn voice_import_pack(app: AppHandle, src: String) -> Result<Pack, String> {
     packs::repo(&app)
         .and_then(|r| r.import(std::path::Path::new(&src)))
         .map_err(|e| e.to_string())
+}
+
+/// Generates a pack preview with the configured LLM. Nothing is installed.
+#[tauri::command]
+#[specta::specta]
+pub async fn voice_generate_pack(app: AppHandle, request: PackRequest) -> Result<Pack, String> {
+    let settings = get_settings(&app);
+    generator::generate_pack(&settings, &request)
+        .await
+        .map_err(|e| {
+            log::warn!("Pack generation failed: {e:?}");
+            e.code()
+        })
+}
+
+/// Installs a previewed pack. Re-validates and forces `source = Generated`.
+#[tauri::command]
+#[specta::specta]
+pub fn voice_install_pack(app: AppHandle, mut pack: Pack) -> Result<(), String> {
+    pack.source = packs::PackSource::Generated;
+    if let Err(e) = packs::validate(&pack) {
+        log::warn!("Rejected pack install: {e:?}");
+        return Err("bad_request".to_string());
+    }
+    let repo = packs::repo(&app).map_err(|e| e.to_string())?;
+    if repo.get(&pack.id).map_err(|e| e.to_string())?.is_some() {
+        return Err("pack_exists".to_string());
+    }
+    repo.install(&pack).map_err(|e| e.to_string())
 }
 
 /// Unrecorded sentences of a pack, ready for `voice_stop_sentence`.

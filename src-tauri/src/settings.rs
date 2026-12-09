@@ -469,6 +469,12 @@ pub struct AppSettings {
     /// Ids of enabled domain packs; their terms join `custom_words` at transcription time.
     #[serde(default)]
     pub voice_enabled_packs: Vec<String>,
+    /// Post-processing provider id used by the AI pack generator.
+    #[serde(default = "default_pack_generator_provider_id")]
+    pub pack_generator_provider_id: String,
+    /// Model used by the AI pack generator.
+    #[serde(default = "default_pack_generator_model")]
+    pub pack_generator_model: String,
     #[serde(default)]
     pub model_unload_timeout: ModelUnloadTimeout,
     #[serde(default = "default_word_correction_threshold")]
@@ -574,6 +580,14 @@ pub struct AppSettings {
     /// `overlay_position` (position `none` → style `None`).
     #[serde(default = "default_overlay_style")]
     pub overlay_style: OverlayStyle,
+}
+
+fn default_pack_generator_provider_id() -> String {
+    "custom".to_string()
+}
+
+fn default_pack_generator_model() -> String {
+    "llama3.2:3b".to_string()
 }
 
 fn default_model() -> String {
@@ -1038,6 +1052,8 @@ pub fn get_default_settings() -> AppSettings {
         log_level: default_log_level(),
         custom_words: Vec::new(),
         voice_enabled_packs: Vec::new(),
+        pack_generator_provider_id: default_pack_generator_provider_id(),
+        pack_generator_model: default_pack_generator_model(),
         model_unload_timeout: ModelUnloadTimeout::default(),
         word_correction_threshold: default_word_correction_threshold(),
         history_limit: default_history_limit(),

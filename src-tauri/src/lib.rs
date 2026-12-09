@@ -851,6 +851,8 @@ pub fn run(cli_args: CliArgs) {
             commands::voice::voice_remove_pack,
             commands::voice::voice_export_pack,
             commands::voice::voice_import_pack,
+            commands::voice::voice_generate_pack,
+            commands::voice::voice_install_pack,
             commands::voice::voice_pack_sentences,
             helpers::clamshell::is_laptop,
             notices::get_active_notices,
