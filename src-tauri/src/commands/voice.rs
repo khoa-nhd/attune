@@ -143,9 +143,8 @@ pub fn voice_sample_path(app: AppHandle, sample_id: String) -> Result<String, St
 #[specta::specta]
 pub fn voice_next_general_batch(app: AppHandle) -> Result<Vec<CorpusSentence>, String> {
     let recorded = session(&app)?.recorded_sentence_ids()?;
-    let path = corpus::general_path(&app).map_err(|e| e.to_string())?;
-    let all = corpus::load_general(&path).map_err(|e| e.to_string())?;
-    Ok(corpus::next_batch(&all, &recorded))
+    let all = corpus::general().map_err(|e| e.to_string())?;
+    Ok(corpus::next_batch(all, &recorded))
 }
 
 #[tauri::command]
@@ -153,14 +152,13 @@ pub fn voice_next_general_batch(app: AppHandle) -> Result<Vec<CorpusSentence>, S
 pub fn voice_get_overview(app: AppHandle) -> Result<VoiceOverview, String> {
     let session = session(&app)?;
     let recorded = session.recorded_sentence_ids()?;
-    let path = corpus::general_path(&app).map_err(|e| e.to_string())?;
-    let all = corpus::load_general(&path).map_err(|e| e.to_string())?;
+    let all = corpus::general().map_err(|e| e.to_string())?;
     let voice_dir = crate::voice::voice_dir(&app).map_err(|e| e.to_string())?;
     let last = history::last(&voice_dir).map_err(|e| e.to_string())?;
     let packs = pack_summaries(&app, &session)?;
     Ok(build_overview(
         session.counts()?,
-        &all,
+        all,
         &recorded,
         packs,
         last,
@@ -217,6 +215,14 @@ pub fn voice_list_packs(app: AppHandle) -> Result<Vec<PackSummary>, String> {
 #[tauri::command]
 #[specta::specta]
 pub fn voice_set_pack_enabled(app: AppHandle, id: String, enabled: bool) -> Result<(), String> {
+    if enabled
+        && packs::repo(&app)
+            .and_then(|r| r.get(&id))
+            .map_err(|e| e.to_string())?
+            .is_none()
+    {
+        return Err("pack_not_found".to_string());
+    }
     let mut settings = get_settings(&app);
     settings.voice_enabled_packs.retain(|p| p != &id);
     if enabled {

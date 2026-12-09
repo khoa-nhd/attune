@@ -2,8 +2,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::collections::HashSet;
-use std::path::{Path, PathBuf};
-use tauri::Manager;
+use std::sync::OnceLock;
 
 pub const FIRST_SESSION_TRAIN: usize = 48;
 pub const NEXT_SESSION_SIZE: usize = 30;
@@ -23,24 +22,21 @@ struct CorpusFile {
     sentences: Vec<CorpusSentence>,
 }
 
-pub fn load_general(path: &Path) -> Result<Vec<CorpusSentence>> {
-    let raw = std::fs::read_to_string(path)
-        .with_context(|| format!("reading corpus {}", path.display()))?;
-    parse_corpus(&raw)
+const GENERAL_JSON: &str = include_str!("../../resources/training/general_en.json");
+static GENERAL: OnceLock<Vec<CorpusSentence>> = OnceLock::new();
+
+/// The bundled general corpus, embedded in the binary and parsed once.
+pub fn general() -> Result<&'static [CorpusSentence]> {
+    if let Some(c) = GENERAL.get() {
+        return Ok(c);
+    }
+    let parsed = parse_corpus(GENERAL_JSON)?;
+    Ok(GENERAL.get_or_init(|| parsed))
 }
 
 fn parse_corpus(raw: &str) -> Result<Vec<CorpusSentence>> {
     let file: CorpusFile = serde_json::from_str(raw).context("parsing corpus json")?;
     Ok(file.sentences)
-}
-
-pub fn general_path(app: &tauri::AppHandle) -> Result<PathBuf> {
-    app.path()
-        .resolve(
-            "resources/training/general_en.json",
-            tauri::path::BaseDirectory::Resource,
-        )
-        .map_err(|e| anyhow::anyhow!("resolve general corpus: {e}"))
 }
 
 /// Greedy pick of up to `n` sentences, each adding the most uncovered tags.
@@ -144,7 +140,14 @@ mod tests {
     ];
 
     fn real() -> Vec<CorpusSentence> {
-        parse_corpus(include_str!("../../resources/training/general_en.json")).unwrap()
+        general().unwrap().to_vec()
+    }
+
+    #[test]
+    fn embedded_general_corpus_loads_once() {
+        let a = general().unwrap();
+        assert_eq!(a.len(), 120);
+        assert!(std::ptr::eq(a, general().unwrap()));
     }
 
     fn sent(id: &str, tags: &[&str], test: bool) -> CorpusSentence {

@@ -8,7 +8,6 @@ use specta::Type;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::Manager;
 
 pub const MAX_PACK_BYTES: u64 = 512 * 1024;
 pub const PACK_SCHEMA: u32 = 1;
@@ -218,12 +217,50 @@ pub fn summaries(
 
 /// Packs are read for every transcription when any is enabled, so keep them in memory.
 /// Every `PackRepo` write clears it.
-static CACHE: Mutex<Option<Vec<Pack>>> = Mutex::new(None);
+struct PackCache(Mutex<Option<Vec<Pack>>>);
+
+impl PackCache {
+    const fn new() -> Self {
+        Self(Mutex::new(None))
+    }
+
+    fn invalidate(&self) {
+        if let Ok(mut c) = self.0.lock() {
+            *c = None;
+        }
+    }
+
+    /// User words plus enabled pack terms; `load` runs only when the cache is empty.
+    /// Falls back to the user words alone if the packs cannot be loaded.
+    fn words(
+        &self,
+        load: impl FnOnce() -> Result<Vec<Pack>>,
+        user_words: &[String],
+        enabled: &[String],
+    ) -> Vec<String> {
+        if enabled.is_empty() {
+            return user_words.to_vec();
+        }
+        let Ok(mut cache) = self.0.lock() else {
+            return user_words.to_vec();
+        };
+        if cache.is_none() {
+            match load() {
+                Ok(packs) => *cache = Some(packs),
+                Err(e) => {
+                    log::warn!("Could not load packs: {e:#}");
+                    return user_words.to_vec();
+                }
+            }
+        }
+        effective_custom_words(user_words, cache.as_deref().unwrap_or(&[]), enabled)
+    }
+}
+
+static CACHE: PackCache = PackCache::new();
 
 pub fn invalidate_cache() {
-    if let Ok(mut c) = CACHE.lock() {
-        *c = None;
-    }
+    CACHE.invalidate();
 }
 
 pub struct PackRepo {
@@ -300,7 +337,14 @@ impl PackRepo {
         let pack = self
             .get(id)?
             .ok_or_else(|| anyhow!("pack not found: {id}"))?;
-        std::fs::write(dest, serde_json::to_vec_pretty(&pack)?)?;
+        let dir = dest.parent().filter(|p| !p.as_os_str().is_empty());
+        let tmp = dir
+            .unwrap_or(Path::new("."))
+            .join(format!(".{id}.json.tmp"));
+        std::fs::write(&tmp, serde_json::to_vec_pretty(&pack)?)?;
+        std::fs::rename(&tmp, dest).inspect_err(|_| {
+            let _ = std::fs::remove_file(&tmp);
+        })?;
         Ok(())
     }
 
@@ -311,26 +355,28 @@ impl PackRepo {
         }
         let mut pack = Self::read(src)?;
         pack.source = PackSource::Imported;
+        validate(&pack).map_err(|e| anyhow!("invalid pack: {}", describe(&e)))?;
+        if self.path_for(&pack.id)?.exists() {
+            bail!("pack_exists");
+        }
         self.install(&pack)?;
         Ok(pack)
     }
 
     /// Copies bundled presets that are not installed yet; user edits are kept.
-    pub fn install_presets(&self, presets_dir: &Path) -> Result<()> {
-        for entry in std::fs::read_dir(presets_dir)? {
-            let path = entry?.path();
-            if path.extension().and_then(|e| e.to_str()) != Some("json") {
-                continue;
-            }
-            let result = Self::read(&path).and_then(|p| {
-                if self.path_for(&p.id)?.exists() {
-                    Ok(())
-                } else {
-                    self.install(&p)
-                }
-            });
+    pub fn install_presets(&self, presets: &[&str]) -> Result<()> {
+        for raw in presets {
+            let result = serde_json::from_str::<Pack>(raw)
+                .map_err(anyhow::Error::from)
+                .and_then(|p| {
+                    if self.path_for(&p.id)?.exists() {
+                        Ok(())
+                    } else {
+                        self.install(&p)
+                    }
+                });
             if let Err(e) = result {
-                log::warn!("Preset {} not installed: {e:#}", path.display());
+                log::warn!("Preset not installed: {e:#}");
             }
         }
         Ok(())
@@ -345,13 +391,17 @@ pub fn repo(app: &tauri::AppHandle) -> Result<PackRepo> {
     PackRepo::open(packs_dir(app)?)
 }
 
-/// Installs the bundled presets (resources/packs) that are missing. Call at startup.
+/// The bundled presets, embedded so they exist in dev and release builds alike.
+pub const EMBEDDED_PRESETS: [&str; 4] = [
+    include_str!("../../resources/packs/software-dev.json"),
+    include_str!("../../resources/packs/medical.json"),
+    include_str!("../../resources/packs/business-meetings.json"),
+    include_str!("../../resources/packs/academic-research.json"),
+];
+
+/// Installs the bundled presets that are missing. Call at startup.
 pub fn install_presets(app: &tauri::AppHandle) -> Result<()> {
-    let dir = app
-        .path()
-        .resolve("resources/packs", tauri::path::BaseDirectory::Resource)
-        .map_err(|e| anyhow!("resolve preset packs: {e}"))?;
-    repo(app)?.install_presets(&dir)
+    repo(app)?.install_presets(&EMBEDDED_PRESETS)
 }
 
 /// The custom words used for transcription: the user's list plus the terms of
@@ -361,22 +411,7 @@ pub fn effective_for_app(
     user_words: &[String],
     enabled: &[String],
 ) -> Vec<String> {
-    if enabled.is_empty() {
-        return user_words.to_vec();
-    }
-    let Ok(mut cache) = CACHE.lock() else {
-        return user_words.to_vec();
-    };
-    if cache.is_none() {
-        match repo(app).and_then(|r| r.list()) {
-            Ok(packs) => *cache = Some(packs),
-            Err(e) => {
-                log::warn!("Could not load packs: {e:#}");
-                return user_words.to_vec();
-            }
-        }
-    }
-    effective_custom_words(user_words, cache.as_deref().unwrap_or(&[]), enabled)
+    CACHE.words(|| repo(app)?.list(), user_words, enabled)
 }
 
 #[cfg(test)]
@@ -592,12 +627,107 @@ mod tests {
     #[test]
     fn install_presets_only_when_missing() {
         let (_d, r) = repo();
-        r.install_presets(&presets_dir()).unwrap();
+        r.install_presets(&EMBEDDED_PRESETS).unwrap();
         assert_eq!(r.list().unwrap().len(), 4);
         let mut changed = r.get("medical").unwrap().unwrap();
         changed.title = "My edit".into();
         r.install(&changed).unwrap();
-        r.install_presets(&presets_dir()).unwrap();
+        r.install_presets(&EMBEDDED_PRESETS).unwrap();
         assert_eq!(r.get("medical").unwrap().unwrap().title, "My edit");
+    }
+
+    #[test]
+    fn embedded_presets_parse_and_validate() {
+        let ids: Vec<String> = EMBEDDED_PRESETS
+            .iter()
+            .map(|raw| {
+                let p: Pack = serde_json::from_str(raw).unwrap();
+                assert_eq!(validate(&p), Ok(()));
+                p.id
+            })
+            .collect();
+        assert_eq!(ids, IDS);
+    }
+
+    #[test]
+    fn import_rejects_existing_id() {
+        let (d, r) = repo();
+        r.install(&sample_pack()).unwrap();
+        let src = d.path().join("in.json");
+        std::fs::write(&src, serde_json::to_vec(&sample_pack()).unwrap()).unwrap();
+        let err = r.import(&src).unwrap_err();
+        assert_eq!(err.to_string(), "pack_exists");
+        assert_eq!(
+            r.get("test-pack").unwrap().unwrap().source,
+            PackSource::Generated
+        );
+    }
+
+    #[test]
+    fn invalid_import_writes_nothing() {
+        let (d, r) = repo();
+        let mut bad = sample_pack();
+        bad.terms.push("zyxwvutsrq".into());
+        let src = d.path().join("bad.json");
+        std::fs::write(&src, serde_json::to_vec(&bad).unwrap()).unwrap();
+        assert!(r.import(&src).is_err());
+        let garbage = d.path().join("garbage.json");
+        std::fs::write(&garbage, b"not json").unwrap();
+        assert!(r.import(&garbage).is_err());
+        assert_eq!(
+            std::fs::read_dir(d.path().join("packs")).unwrap().count(),
+            0
+        );
+    }
+
+    #[test]
+    fn export_leaves_no_temp_file() {
+        let (d, r) = repo();
+        r.install(&sample_pack()).unwrap();
+        let out = d.path().join("outdir");
+        std::fs::create_dir(&out).unwrap();
+        r.export("test-pack", &out.join("x.json")).unwrap();
+        let names: Vec<_> = std::fs::read_dir(&out)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        assert_eq!(names, vec!["x.json"]);
+    }
+
+    #[test]
+    fn cache_merges_enabled_terms_and_reloads_after_invalidate() {
+        let cache = PackCache::new();
+        let loads = std::cell::Cell::new(0);
+        let load = |terms: &'static [&'static str]| {
+            let loads = &loads;
+            move || {
+                loads.set(loads.get() + 1);
+                Ok(vec![words_pack("aaa", terms)])
+            }
+        };
+        let user = vec!["Mine".to_string()];
+        let on = vec!["aaa".to_string()];
+        assert_eq!(
+            cache.words(load(&["Helm"]), &user, &on),
+            vec!["Mine", "Helm"]
+        );
+        // Cached: the loader's new content is not seen.
+        assert_eq!(
+            cache.words(load(&["Istio"]), &user, &on),
+            vec!["Mine", "Helm"]
+        );
+        assert_eq!(loads.get(), 1);
+        cache.invalidate();
+        assert_eq!(
+            cache.words(load(&["Istio"]), &user, &on),
+            vec!["Mine", "Istio"]
+        );
+        // Nothing enabled: no load, user words only.
+        assert_eq!(cache.words(load(&["X"]), &user, &[]), vec!["Mine"]);
+        assert_eq!(loads.get(), 2);
+        // A failing load falls back to user words.
+        cache.invalidate();
+        let out = cache.words(|| Err(anyhow!("boom")), &user, &on);
+        assert_eq!(out, vec!["Mine"]);
     }
 }
