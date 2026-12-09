@@ -1,4 +1,6 @@
-# Handy
+# Attune
+
+> Attune is a fork of [Handy](https://github.com/cjpais/Handy) by CJ Pais (MIT licensed), extended with per-user voice fine-tuning.
 
 [![Discord](https://img.shields.io/badge/Discord-%235865F2.svg?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/WVBeWsNXK4)
 
