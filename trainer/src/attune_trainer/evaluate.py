@@ -45,12 +45,23 @@ def load_pcm(path) -> np.ndarray:
     return np.ascontiguousarray(audio, dtype=np.float32)
 
 
+def check_loads(gguf_path: Path) -> None:
+    """Raise if transcribe-cpp cannot load `gguf_path`; frees it right away."""
+    import transcribe_cpp
+
+    with transcribe_cpp.Model(str(gguf_path)):
+        pass
+
+
 def score(gguf_path: Path, samples) -> float:
     import transcribe_cpp
 
     refs, hyps = [], []
-    with transcribe_cpp.Model(str(gguf_path)) as model, model.session() as session:
+    with transcribe_cpp.Model(str(gguf_path)) as model:
         for s in samples:
+            # A fresh session per clip: the bindings do not document whether a
+            # session keeps decoder context between run() calls.
+            with model.session() as session:
+                hyps.append(session.run(load_pcm(s.wav)).text)
             refs.append(s.text)
-            hyps.append(session.run(load_pcm(s.wav)).text)
     return accuracy(refs, hyps)

@@ -67,18 +67,37 @@ def _is_oom(e: BaseException) -> bool:
 
 
 def _run_pipeline(job) -> dict:
-    """setup -> download -> train -> convert -> evaluate; returns `done` fields."""
+    """setup -> download -> train -> convert -> evaluate; returns `done` fields.
+
+    On any failure the merged model dir and the candidate GGUF (complete or
+    partial) are removed; the cached base GGUF is kept.
+    """
+    import shutil
+
+    out_dir = Path(job.output_dir).resolve()
+    try:
+        return _stages(job, out_dir)
+    except BaseException:
+        shutil.rmtree(out_dir / "merged", ignore_errors=True)
+        for name in (CANDIDATE_NAME, CANDIDATE_NAME + ".part"):
+            (out_dir / name).unlink(missing_ok=True)
+        raise
+
+
+def _stages(job, out_dir: Path) -> dict:
     import shutil
 
     from . import convert, evaluate, train
     from .protocol import Progress
 
-    out_dir = Path(job.output_dir).resolve()
     progress = Progress()
 
-    def stage(name: str, message: str | None = None):
+    def check_cancel():
         if (out_dir / "CANCEL").exists():
             raise StageError("cancelled", "training was cancelled")
+
+    def stage(name: str, message: str | None = None):
+        check_cancel()
         progress.update(name, 0.0, None, message)
 
     stage("setup")
@@ -86,16 +105,23 @@ def _run_pipeline(job) -> dict:
     current = Path(job.current_model_path)
     if not current.is_file():
         raise StageError("eval_failed", f"current model not found: {current}")
+    try:
+        evaluate.check_loads(current)  # fail now, not after hours of training
+    except Exception as e:
+        raise StageError("eval_failed", f"could not load current model {current}: {e}") from e
 
     stage("download", job.base_model)
     try:
         base_dir = train.download_base(job.base_model)
     except Exception as e:
         raise StageError("base_model_download_failed", f"{job.base_model}: {e}") from e
+    check_cancel()
 
     stage("train")
     try:
-        merged = train.train_lora(job, lambda pct, eta: progress.update("train", pct, eta))
+        merged = train.train_lora(
+            job, lambda pct, eta: progress.update("train", pct, eta), base_dir=base_dir
+        )
     except train.Cancelled:
         raise StageError("cancelled", "training was cancelled") from None
     except Exception as e:
@@ -110,7 +136,10 @@ def _run_pipeline(job) -> dict:
         if not base_gguf.is_file():
             convert.to_gguf(base_dir, base_gguf)
         progress.update("convert", 50.0)
+        check_cancel()
         candidate = convert.to_gguf(merged, out_dir / CANDIDATE_NAME)
+    except StageError:
+        raise
     except Exception as e:
         raise StageError("convert_failed", f"{type(e).__name__}: {e}") from e
     shutil.rmtree(merged, ignore_errors=True)
@@ -121,8 +150,7 @@ def _run_pipeline(job) -> dict:
               ("accuracy_after", candidate)]
     stage("evaluate")
     for i, (key, path) in enumerate(models):
-        if (out_dir / "CANCEL").exists():
-            raise StageError("cancelled", "training was cancelled")
+        check_cancel()
         try:
             scores[key] = evaluate.score(path, job.test)
         except Exception as e:

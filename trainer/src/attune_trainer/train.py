@@ -59,12 +59,19 @@ class ProgressCallback:
         self.clock = clock
         self.start = None
 
+    def _check_cancel(self):
+        if self.cancel_path.exists():
+            raise Cancelled()
+
     def on_train_begin(self, args, state, control, **kwargs):
         self.start = self.clock()
 
+    def on_substep_begin(self, args, state, control, **kwargs):
+        """Before every micro-batch, so a cancel never waits for a full step."""
+        self._check_cancel()
+
     def on_step_end(self, args, state, control, **kwargs):
-        if self.cancel_path.exists():
-            raise Cancelled()
+        self._check_cancel()
         done, total = state.global_step, max(state.max_steps, 1)
         per_step = (self.clock() - self.start) / max(done, 1)
         self.on_progress(min(100.0, done * 100.0 / total), int(round(per_step * (total - done))))
@@ -120,15 +127,16 @@ def _fit(model, dataset, collate, epochs: int, device: str, callback) -> None:
     )
     n = len(loader)
     total = math.ceil(n / accum) * epochs
+    model.to(device).train()  # before AdamW, so its state lives on the device
     params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=LEARNING_RATE)
     sched = get_linear_schedule_with_warmup(opt, WARMUP_STEPS, total)
     scaler = torch.amp.GradScaler("cuda") if cuda else None
-    model.to(device).train()
     state = SimpleNamespace(global_step=0, max_steps=total)
     callback.on_train_begin(None, state, None)
     for _ in range(epochs):
         for i, b in enumerate(loader):
+            callback.on_substep_begin(None, state, None)
             b = {k: v.to(device) for k, v in b.items()}
             with torch.autocast("cuda", dtype=torch.float16, enabled=cuda):
                 loss = model(**b).loss
@@ -151,8 +159,16 @@ def _fit(model, dataset, collate, epochs: int, device: str, callback) -> None:
             callback.on_step_end(None, state, None)
 
 
-def train_lora(job, on_progress: Callable[[float, int | None], None]) -> Path:
-    """Fine-tune `job.base_model` on `job.train`; return the merged F16 model dir."""
+def train_lora(
+    job, on_progress: Callable[[float, int | None], None], base_dir: Path | None = None
+) -> Path:
+    """Fine-tune `job.base_model` on `job.train`; return the merged F16 model dir.
+
+    `base_dir` is the snapshot from `download_base`; the CLI passes it so a
+    network error can only surface in the download stage.
+    """
+    import gc
+
     import torch
     from peft import LoraConfig, get_peft_model
     from transformers import WhisperForConditionalGeneration, WhisperProcessor, set_seed
@@ -162,7 +178,9 @@ def train_lora(job, on_progress: Callable[[float, int | None], None]) -> Path:
     set_seed(SEED)
     out_dir = Path(job.output_dir)
     merged_dir = out_dir / "merged"
-    base_dir = download_base(job.base_model)
+    if base_dir is None:
+        base_dir = download_base(job.base_model)
+    base_dir = Path(base_dir)
     processor = WhisperProcessor.from_pretrained(base_dir)
     model = WhisperForConditionalGeneration.from_pretrained(base_dir, torch_dtype=torch.float32)
     model.config.use_cache = False
@@ -193,6 +211,10 @@ def train_lora(job, on_progress: Callable[[float, int | None], None]) -> Path:
     for name in _COPY_FROM_BASE:
         if (base_dir / name).is_file():
             shutil.copyfile(base_dir / name, merged_dir / name)
+    del model, merged
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     return merged_dir
 
 
