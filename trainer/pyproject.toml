@@ -41,3 +41,4 @@ explicit = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: tests that need a downloaded model"]
+addopts = "-m \"not slow\""
