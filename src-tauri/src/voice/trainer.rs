@@ -657,6 +657,12 @@ impl TrainerRunner {
         self.current.lock().ok().and_then(|c| c.clone())
     }
 
+    /// Whether a training job is running.
+    pub fn is_running(&self) -> bool {
+        // A poisoned lock means a job thread panicked: treat as running to be safe.
+        self.current.lock().map(|c| c.is_some()).unwrap_or(true)
+    }
+
     fn clear(&self, job_id: &str) {
         if let Ok(mut current) = self.current.lock() {
             if current.as_ref().is_some_and(|j| j.id == job_id) {

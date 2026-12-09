@@ -48,6 +48,8 @@ pub struct SentenceResult {
 /// Owns the one `VoiceStore` (so `profile.json` is never written concurrently)
 /// and the clips awaiting the user's confirmation.
 pub struct VoiceSession {
+    /// Same directory as the store's, kept outside the lock for file writes.
+    root: std::path::PathBuf,
     store: Mutex<VoiceStore>,
     pending: Mutex<PendingMap>,
 }
@@ -55,6 +57,7 @@ pub struct VoiceSession {
 impl VoiceSession {
     pub fn new(store: VoiceStore) -> Self {
         Self {
+            root: store.root().to_path_buf(),
             store: Mutex::new(store),
             pending: Mutex::new(HashMap::new()),
         }
@@ -170,35 +173,37 @@ impl VoiceSession {
     }
 
     /// Stores a correction clip, replacing the earlier one with the same key.
+    /// The wav is written before and old wavs deleted after the store lock,
+    /// which covers only the profile update. Cleanup of old files is best
+    /// effort: once the new sample is stored the call succeeds.
     pub fn replace_correction(
         &self,
         key: &str,
         text: &str,
         audio: &[f32],
     ) -> Result<VoiceSample, String> {
-        let store = self.store()?;
-        let sample = store
-            .add_sample(
-                text,
-                audio,
-                SampleSource::Correction,
-                Split::Train,
-                Some(key),
-            )
+        let sample = VoiceStore::write_sample(
+            &self.root,
+            text,
+            audio,
+            SampleSource::Correction,
+            Split::Train,
+            Some(key),
+        )
+        .map_err(|e| e.to_string())?;
+        let stale = self
+            .store()?
+            .commit_swap(&sample)
             .map_err(|e| e.to_string())?;
-        let old: Vec<String> = store
-            .samples()
-            .map_err(|e| e.to_string())?
-            .into_iter()
-            .filter(|s| {
-                s.source == SampleSource::Correction
-                    && s.sentence_id.as_deref() == Some(key)
-                    && s.id != sample.id
-            })
-            .map(|s| s.id)
-            .collect();
-        for id in old {
-            store.remove_sample(&id).map_err(|e| e.to_string())?;
+        for path in stale {
+            if let Err(e) = std::fs::remove_file(&path) {
+                if e.kind() != std::io::ErrorKind::NotFound {
+                    log::warn!(
+                        "Couldn't remove replaced correction {}: {e}",
+                        path.display()
+                    );
+                }
+            }
         }
         Ok(sample)
     }

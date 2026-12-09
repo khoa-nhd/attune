@@ -5,6 +5,10 @@ interface MockOpts {
   prompt?: boolean;
   /** Error thrown by voice_save_correction. */
   saveError?: string;
+  /** Error thrown by voice_snooze_correction_prompt. */
+  snoozeError?: string;
+  /** Overview counts are all zero with the prompt on (no training panel). */
+  empty?: boolean;
 }
 
 async function mockTauri(page: Page, opts: MockOpts = {}) {
@@ -45,7 +49,9 @@ async function mockTauri(page: Page, opts: MockOpts = {}) {
       get_available_output_devices: () => [],
       get_history_entries: () => ({ entries: [entry], has_more: false }),
       voice_get_overview: () => ({
-        counts: { train: 40, test: 10, untrained_corrections: 20 },
+        counts: o.empty
+          ? { train: 0, test: 0, untrained_corrections: 0 }
+          : { train: 40, test: 10, untrained_corrections: 20 },
         general_done: true,
         can_train: false,
         packs: [],
@@ -57,6 +63,7 @@ async function mockTauri(page: Page, opts: MockOpts = {}) {
         return { id: "sample-1" };
       },
       voice_snooze_correction_prompt: () => {
+        if (o.snoozeError) throw o.snoozeError;
         w.__snoozed = true;
         return null;
       },
@@ -139,7 +146,43 @@ test.describe("History corrections", () => {
   });
 });
 
+test.describe("Correction errors", () => {
+  for (const [code, text] of [
+    ["training_running", "Training is running. Try again when it finishes."],
+    ["audio_unreadable", "Couldn't read this recording's audio."],
+  ] as const) {
+    test(`${code} shows its message`, async ({ page }) => {
+      await mockTauri(page, { saveError: code });
+      await openSection(page, "History");
+      await page.getByRole("button", { name: "Correct", exact: true }).click();
+      await page.getByRole("button", { name: "Save correction" }).click();
+      await expect(page.getByText(text)).toBeVisible();
+    });
+  }
+});
+
 test.describe("Correction prompt", () => {
+  test("a failed snooze shows an error and keeps the banner", async ({
+    page,
+  }) => {
+    await mockTauri(page, { prompt: true, snoozeError: "boom" });
+    await openSection(page, "Voice");
+    await page.getByRole("button", { name: "Later" }).click();
+    await expect(page.getByText("Couldn't snooze the prompt.")).toBeVisible();
+    await expect(
+      page.getByText("You fixed 20 sentences. Train more with them?"),
+    ).toBeVisible();
+  });
+
+  test("no Train now without a training panel", async ({ page }) => {
+    await mockTauri(page, { prompt: true, empty: true });
+    await openSection(page, "Voice");
+    await expect(page.getByRole("button", { name: "Later" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Train now" })).toHaveCount(
+      0,
+    );
+  });
+
   test("banner shows when the overview asks for it, Later snoozes", async ({
     page,
   }) => {

@@ -26,8 +26,10 @@ fn sample_key(history_id: i64) -> String {
 /// History recordings are written as 16 kHz mono; anything else is decoded
 /// (downmixed and resampled) with the file-import path.
 fn load_audio(wav_path: &Path) -> Result<Vec<f32>, String> {
-    if !wav_path.exists() {
-        return Err("audio_missing".to_string());
+    match wav_path.try_exists() {
+        Ok(true) => {}
+        Ok(false) => return Err("audio_missing".to_string()),
+        Err(_) => return Err("audio_unreadable".to_string()),
     }
     let native = hound::WavReader::open(wav_path)
         .map(|r| r.spec().channels == 1 && r.spec().sample_rate == SAMPLE_RATE)
@@ -39,12 +41,12 @@ fn load_audio(wav_path: &Path) -> Result<Vec<f32>, String> {
     };
     audio.map_err(|e| {
         log::warn!("Failed to read history audio {}: {e:?}", wav_path.display());
-        "audio_missing".to_string()
+        "audio_unreadable".to_string()
     })
 }
 
 /// Turns a history recording plus the user's corrected text into a training
-/// sample. Errors: `bad_text`, `audio_missing`, `silent`, `too_loud`.
+/// sample. Errors: `bad_text`, `audio_missing`, `audio_unreadable`, `silent`, `too_loud`.
 /// Length and WER are not checked: the correction explains any mismatch.
 pub fn save(
     session: &VoiceSession,
@@ -58,7 +60,7 @@ pub fn save(
     }
     let audio = load_audio(wav_path)?;
     if audio.is_empty() {
-        return Err("audio_missing".to_string());
+        return Err("audio_unreadable".to_string());
     }
     match assess(&audio, SAMPLE_RATE, false, text, text) {
         QualityVerdict::Reject {
@@ -135,7 +137,10 @@ mod tests {
         let all = session.samples_with_paths().unwrap();
         assert_eq!(all.len(), 1);
         assert_eq!(all[0].0.text, "second");
-        assert!(!all[0].1.with_file_name("x").as_os_str().is_empty());
+        assert!(all[0].1.exists());
+        assert_ne!(all[0].0.id, first.id);
+        let old = all[0].1.with_file_name(format!("{}.wav", first.id));
+        assert!(!old.exists(), "old wav must be removed");
         save(&session, 8, &wav, "other").unwrap();
         assert_eq!(session.counts().unwrap().untrained_corrections, 2);
     }
@@ -174,5 +179,54 @@ mod tests {
         let wav = history_wav(dir.path(), "h.wav", 0.1);
         let text = "one two three four five six seven eight nine ten eleven twelve";
         assert!(save(&session, 1, &wav, text).is_ok());
+    }
+
+    #[test]
+    fn trained_then_replaced_counts_again() {
+        let (dir, session) = session();
+        let wav = history_wav(dir.path(), "h1.wav", 0.1);
+        let first = save(&session, 7, &wav, "first").unwrap();
+        session.mark_trained(&[first.id.clone()]).unwrap();
+        assert_eq!(session.counts().unwrap().untrained_corrections, 0);
+        let second = save(&session, 7, &wav, "second").unwrap();
+        let all = session.samples_with_paths().unwrap();
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].0.id, second.id);
+        assert!(!all[0].0.trained);
+        assert_eq!(session.counts().unwrap().untrained_corrections, 1);
+    }
+
+    #[test]
+    fn old_wav_gone_or_undeletable_still_ok() {
+        let (dir, session) = session();
+        let wav = history_wav(dir.path(), "h1.wav", 0.1);
+        let first = save(&session, 7, &wav, "first").unwrap();
+        let old = std::path::PathBuf::from(session.sample_path(&first.id).unwrap());
+        // Undeletable: a non-empty directory sits where the file was.
+        std::fs::remove_file(&old).unwrap();
+        std::fs::create_dir(&old).unwrap();
+        std::fs::write(old.join("keep"), b"x").unwrap();
+        let second = save(&session, 7, &wav, "second").unwrap();
+        let all = session.samples_with_paths().unwrap();
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].0.id, second.id);
+        // Already gone.
+        let gone = std::path::PathBuf::from(session.sample_path(&second.id).unwrap());
+        std::fs::remove_file(&gone).unwrap();
+        let third = save(&session, 7, &wav, "third").unwrap();
+        let all = session.samples_with_paths().unwrap();
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0].0.id, third.id);
+    }
+
+    #[test]
+    fn unreadable_audio_is_not_missing() {
+        let (dir, session) = session();
+        let bad = dir.path().join("bad.wav");
+        std::fs::write(&bad, b"not a wav file").unwrap();
+        assert_eq!(
+            save(&session, 1, &bad, "hi").unwrap_err(),
+            "audio_unreadable"
+        );
     }
 }

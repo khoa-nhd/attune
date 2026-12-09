@@ -69,6 +69,8 @@ const PAGE_SIZE = 30;
 // Error codes of `voice_save_correction` that have their own text.
 const CORRECTION_ERRORS: Record<string, string> = {
   audio_missing: "voice.corrections.errors.audioMissing",
+  audio_unreadable: "voice.corrections.errors.audioUnreadable",
+  training_running: "voice.corrections.errors.trainingRunning",
   bad_text: "voice.corrections.errors.badText",
   silent: "voice.corrections.errors.silent",
   too_loud: "voice.corrections.errors.tooLoud",

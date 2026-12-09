@@ -55,9 +55,63 @@ fn new_id() -> String {
 }
 
 impl VoiceStore {
+    /// Writes a new sample's wav under `root` without touching the profile,
+    /// so it can happen outside the store lock. Pair with `commit_swap`.
+    pub fn write_sample(
+        root: &std::path::Path,
+        text: &str,
+        audio: &[f32],
+        source: SampleSource,
+        split: Split,
+        sentence_id: Option<&str>,
+    ) -> Result<VoiceSample> {
+        let id = new_id();
+        let sample = VoiceSample {
+            wav_file: format!("recordings/{id}.wav"),
+            id,
+            sentence_id: sentence_id.map(str::to_string),
+            text: text.to_string(),
+            source,
+            split,
+            recorded_at: chrono::Utc::now().timestamp(),
+            trained: false,
+        };
+        save_wav_file(root.join(&sample.wav_file), audio)?;
+        Ok(sample)
+    }
+
+    /// Adds an already-written sample and drops every Correction sample with
+    /// the same `sentence_id`, in one read-modify-write of the profile.
+    /// Returns the dropped samples' wav paths; the caller deletes them after
+    /// releasing the store lock. If the profile can't be saved the new wav is
+    /// removed and nothing changes.
+    pub fn commit_swap(&self, new: &VoiceSample) -> Result<Vec<PathBuf>> {
+        let mut all = self.samples()?;
+        let mut stale = Vec::new();
+        all.retain(|s| {
+            let same = s.source == SampleSource::Correction
+                && s.sentence_id.is_some()
+                && s.sentence_id == new.sentence_id;
+            if same {
+                stale.push(self.wav_path(s));
+            }
+            !same
+        });
+        all.push(new.clone());
+        if let Err(e) = self.save(&all) {
+            let _ = std::fs::remove_file(self.wav_path(new));
+            return Err(e);
+        }
+        Ok(stale)
+    }
+
     pub fn open(root: PathBuf) -> Result<Self> {
         std::fs::create_dir_all(root.join("recordings"))?;
         Ok(Self { root })
+    }
+
+    pub fn root(&self) -> &std::path::Path {
+        &self.root
     }
 
     fn profile_path(&self) -> PathBuf {

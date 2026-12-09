@@ -121,7 +121,7 @@ export const VoiceSection: React.FC = () => {
           </div>
         </SettingsGroup>
       )}
-      <CorrectionPrompt onTrainNow={scrollToTraining} />
+      <CorrectionPrompt onTrainNow={isEmpty ? undefined : scrollToTraining} />
       {!isEmpty && (
         <div ref={trainingRef}>
           <TrainingPanel onRecordMore={startGeneral} />

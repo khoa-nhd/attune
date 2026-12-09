@@ -208,8 +208,11 @@
         "badText": "Enter the corrected text, up to 500 characters.",
         "silent": "This recording is too quiet to learn from.",
         "tooLoud": "This recording is distorted, so it can't be used.",
-        "unknown": "Couldn't save the correction. Please try again."
-      }
+        "unknown": "Couldn't save the correction. Please try again.",
+        "audioUnreadable": "Couldn't read this recording's audio.",
+        "trainingRunning": "Training is running. Try again when it finishes."
+      },
+      "snoozeFailed": "Couldn't snooze the prompt."
     }
   },
   "onboarding": {

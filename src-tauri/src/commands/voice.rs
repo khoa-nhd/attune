@@ -176,7 +176,7 @@ pub fn voice_get_overview(app: AppHandle) -> Result<VoiceOverview, String> {
 }
 
 /// Saves a corrected history entry as a training sample (source Correction).
-/// Errors: `not_found`, `audio_missing`, `bad_text`, `silent`, `too_loud`.
+/// Errors: `training_running`, `not_found`, `audio_missing`, `audio_unreadable`, `bad_text`, `silent`, `too_loud`.
 #[tauri::command]
 #[specta::specta]
 pub async fn voice_save_correction(
@@ -184,6 +184,10 @@ pub async fn voice_save_correction(
     history_id: i64,
     corrected_text: String,
 ) -> Result<VoiceSample, String> {
+    // A running job snapshots the samples at start; don't change them under it.
+    if app.state::<trainer::TrainerRunner>().is_running() {
+        return Err("training_running".to_string());
+    }
     let hm = Arc::clone(&app.state::<Arc<HistoryManager>>());
     let entry = hm
         .get_entry_by_id(history_id)
