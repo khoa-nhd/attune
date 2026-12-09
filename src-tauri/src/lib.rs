@@ -222,6 +222,13 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(history_manager.clone());
     app_handle.manage(tray::TrayState::new());
     app_handle.manage(TranscriptionJobManager::new(app_handle));
+    // One store behind one lock: profile.json is read-modify-write.
+    match voice::voice_dir(app_handle).and_then(voice::store::VoiceStore::open) {
+        Ok(store) => {
+            app_handle.manage(voice::session::VoiceSession::new(store));
+        }
+        Err(e) => log::error!("Voice store unavailable: {e}"),
+    }
 
     // Note: Shortcuts are NOT initialized here.
     // The frontend is responsible for calling the `initialize_shortcuts` command
@@ -821,6 +828,12 @@ pub fn run(cli_args: CliArgs) {
             commands::history::transcribe_file,
             commands::history::update_history_limit,
             commands::history::update_recording_retention_period,
+            commands::voice::voice_start_sentence,
+            commands::voice::voice_stop_sentence,
+            commands::voice::voice_resolve_pending,
+            commands::voice::voice_cancel_sentence,
+            commands::voice::voice_sample_path,
+            commands::voice::voice_next_general_batch,
             helpers::clamshell::is_laptop,
             notices::get_active_notices,
             notices::dismiss_notice,

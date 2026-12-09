@@ -1,0 +1,138 @@
+use std::sync::Arc;
+
+use tauri::{AppHandle, Manager, State};
+
+use crate::audio_toolkit::VadPolicy;
+use crate::managers::audio::AudioRecordingManager;
+use crate::managers::model::ModelManager;
+use crate::managers::transcription::TranscriptionManager;
+use crate::settings::get_settings;
+use crate::voice::corpus::{self, CorpusSentence};
+use crate::voice::session::{
+    PendingSentence, Recorder, SentenceResult, VoiceSession, VOICE_BINDING_ID,
+};
+use crate::voice::store::VoiceSample;
+
+/// Drives the shared microphone for the voice flow. Unlike dictation it
+/// shows no overlay, plays no sounds and never pastes.
+struct AppRecorder<'a> {
+    app: &'a AppHandle,
+    rm: Arc<AudioRecordingManager>,
+}
+
+impl<'a> AppRecorder<'a> {
+    fn new(app: &'a AppHandle) -> Self {
+        Self {
+            app,
+            rm: Arc::clone(&app.state::<Arc<AudioRecordingManager>>()),
+        }
+    }
+}
+
+impl Recorder for AppRecorder<'_> {
+    fn start(&self) -> anyhow::Result<()> {
+        // Same policy choice as push-to-talk dictation (actions.rs).
+        let settings = get_settings(self.app);
+        let streaming = self
+            .app
+            .state::<Arc<ModelManager>>()
+            .get_model_info(&settings.selected_model)
+            .map(|m| m.supports_streaming)
+            .unwrap_or(false);
+        let policy = if !settings.vad_enabled {
+            VadPolicy::Disabled
+        } else if streaming {
+            VadPolicy::Streaming
+        } else {
+            VadPolicy::Offline
+        };
+        // The readiness handle is only a first-sample notification; dropping it is harmless.
+        self.rm.try_start_recording(VOICE_BINDING_ID, policy)?;
+        Ok(())
+    }
+
+    fn stop(&self) -> Option<Vec<f32>> {
+        let generation = self.rm.cancel_generation();
+        self.rm.stop_recording(VOICE_BINDING_ID, generation)
+    }
+
+    fn last_input_silent(&self) -> bool {
+        self.rm.last_input_silent()
+    }
+}
+
+fn session(app: &AppHandle) -> Result<State<'_, VoiceSession>, String> {
+    app.try_state::<VoiceSession>()
+        .ok_or_else(|| "voice_unavailable".to_string())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn voice_start_sentence(app: AppHandle) -> Result<(), String> {
+    session(&app)?.start(&AppRecorder::new(&app))
+}
+
+/// Stops the take, transcribes it and applies the quality check. Returns
+/// `Err("no_model")` (saving nothing) when no model is selected or loadable.
+#[tauri::command]
+#[specta::specta]
+pub async fn voice_stop_sentence(
+    app: AppHandle,
+    sentence: PendingSentence,
+) -> Result<SentenceResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let session = session(&app)?;
+        let recorder = AppRecorder::new(&app);
+        if get_settings(&app).selected_model.is_empty() {
+            recorder.rm.cancel_recording();
+            return Err("no_model".to_string());
+        }
+        let tm = Arc::clone(&app.state::<Arc<TranscriptionManager>>());
+        session.finish(&recorder, sentence, |audio| {
+            // Starts a background load if needed; `transcribe` waits for it.
+            tm.initiate_model_load(false);
+            tm.transcribe(audio).map_err(|e| {
+                if tm.is_model_loaded() {
+                    e.to_string()
+                } else {
+                    "no_model".to_string()
+                }
+            })
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn voice_resolve_pending(
+    app: AppHandle,
+    pending_id: String,
+    keep: bool,
+) -> Result<Option<VoiceSample>, String> {
+    session(&app)?.resolve(&pending_id, keep)
+}
+
+/// Cancels an in-progress voice recording; nothing is saved.
+#[tauri::command]
+#[specta::specta]
+pub fn voice_cancel_sentence(app: AppHandle) -> Result<(), String> {
+    AppRecorder::new(&app).rm.cancel_recording();
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn voice_sample_path(app: AppHandle, sample_id: String) -> Result<String, String> {
+    session(&app)?.sample_path(&sample_id)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn voice_next_general_batch(app: AppHandle) -> Result<Vec<CorpusSentence>, String> {
+    let recorded = session(&app)?.recorded_sentence_ids()?;
+    let path = corpus::general_path(&app).map_err(|e| e.to_string())?;
+    let all = corpus::load_general(&path).map_err(|e| e.to_string())?;
+    Ok(corpus::next_batch(&all, &recorded))
+}

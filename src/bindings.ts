@@ -1028,11 +1028,64 @@ async updateRecordingRetentionPeriod(period: string) : Promise<Result<null, stri
     else return { status: "error", error: e  as any };
 }
 },
+async voiceStartSentence() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_start_sentence") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 /**
- * Checks if the Mac is a laptop by detecting battery presence
- * 
- * This uses pmset to check for battery information.
- * Returns true if a battery is detected (laptop), false otherwise (desktop)
+ * Stops the take, transcribes it and applies the quality check. Returns
+ * `Err("no_model")` (saving nothing) when no model is selected or loadable.
+ */
+async voiceStopSentence(sentence: PendingSentence) : Promise<Result<SentenceResult, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_stop_sentence", { sentence }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async voiceResolvePending(pendingId: string, keep: boolean) : Promise<Result<VoiceSample | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_resolve_pending", { pendingId, keep }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Cancels an in-progress voice recording; nothing is saved.
+ */
+async voiceCancelSentence() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_cancel_sentence") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async voiceSamplePath(sampleId: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_sample_path", { sampleId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async voiceNextGeneralBatch() : Promise<Result<CorpusSentence[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_next_general_batch") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Stub implementation for non-macOS platforms
+ * Always returns false since laptop detection is macOS-specific
  */
 async isLaptop() : Promise<Result<boolean, string>> {
     try {
@@ -1212,6 +1265,7 @@ export type ChineseScript =
  */
 "traditional_hk"
 export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
+export type CorpusSentence = { id: string; text: string; tags: string[]; test: boolean }
 export type CustomSounds = { start: boolean; stop: boolean }
 export type GpuDeviceOption = { id: string; name: string; total_vram_mb: number }
 export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; 
@@ -1378,6 +1432,7 @@ export type OverlayPosition = "top" | "bottom"
 export type OverlayStyle = "none" | "minimal" | "live"
 export type PaginatedHistory = { entries: HistoryEntry[]; has_more: boolean }
 export type PasteMethod = "ctrl_v" | "direct" | "none" | "shift_insert" | "ctrl_shift_v" | "external_script"
+export type PendingSentence = { sentence_id: string | null; text: string; source: SampleSource; split: Split }
 export type PermissionAccess = "allowed" | "denied" | "unknown"
 /**
  * Request format a post-processing endpoint speaks. Built-in providers have a
@@ -1393,6 +1448,8 @@ export type PostProcessApiFormat =
  */
 "anthropic"
 export type PostProcessProvider = { id: string; label: string; base_url: string; allow_base_url_edit?: boolean; models_endpoint?: string | null; supports_structured_output?: boolean; api_format?: PostProcessApiFormat }
+export type QualityIssue = "silent" | "too_loud" | "too_short" | "too_long" | "mismatch"
+export type QualityVerdict = { verdict: "accept" } | { verdict: "reject"; issue: QualityIssue } | { verdict: "confirm"; issue: QualityIssue }
 /**
  * Recording phase events for windows that follow along (onboarding's Try it).
  */
@@ -1420,6 +1477,7 @@ export type RecordingStateEvent = { phase: RecordingPhase }
  * A retired ONNX model found on disk.
  */
 export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
+export type SampleSource = { kind: "general" } | { kind: "pack"; pack_id: string } | { kind: "correction" }
 export type SecretMap = Partial<{ [key in string]: string }>
 export type SecureInputStatus = { 
 /**
@@ -1453,6 +1511,7 @@ uncovered_bindings: string[];
  * warning banner appears and explains why recording refused.
  */
 recorder_blocked: boolean }
+export type SentenceResult = { verdict: QualityVerdict; transcript: string; sample: VoiceSample | null; pending_id: string | null }
 /**
  * How the transcribe shortcut's key events drive a recording.
  */
@@ -1473,6 +1532,7 @@ export type ShortcutActivation =
 "hold_or_toggle"
 export type ShortcutBinding = { id: string; name: string; description: string; default_binding: string; current_binding: string }
 export type SoundTheme = "marimba" | "pop" | "custom"
+export type Split = "train" | "test"
 /**
  * Phase of the streaming overlay card, emitted to drive its UI state.
  */
@@ -1554,6 +1614,7 @@ export type TranscriptionOutcome =
 "failed"
 export type TypingTool = "auto" | "wtype" | "kwtype" | "dotool" | "ydotool" | "xdotool"
 export type VadBackend = "silero" | "earshot"
+export type VoiceSample = { id: string; sentence_id: string | null; text: string; wav_file: string; source: SampleSource; split: Split; recorded_at: number; trained: boolean }
 export type WindowsMicrophonePermissionStatus = { supported: boolean; overall_access: PermissionAccess; device_access: PermissionAccess; app_access: PermissionAccess; desktop_app_access: PermissionAccess }
 
 /** tauri-specta globals **/

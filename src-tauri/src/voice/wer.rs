@@ -37,6 +37,7 @@ pub fn wer(reference: &str, hypothesis: &str) -> f64 {
 }
 
 /// Sum of edits over sum of reference words across all pairs.
+#[allow(dead_code)] // Used by later tasks.
 pub fn corpus_wer(pairs: &[(String, String)]) -> f64 {
     let (mut edits, mut len) = (0usize, 0usize);
     for (r, h) in pairs {

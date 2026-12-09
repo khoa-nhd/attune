@@ -32,6 +32,8 @@ pub struct VoiceSample {
     pub trained: bool,
 }
 
+// Used by later tasks.
+#[allow(dead_code)]
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Type)]
 pub struct SampleCounts {
     pub train: u32,
@@ -105,6 +107,7 @@ impl VoiceStore {
         Ok(sample)
     }
 
+    #[allow(dead_code)] // Used by later tasks.
     pub fn remove_sample(&self, id: &str) -> Result<()> {
         let mut all = self.samples()?;
         let pos = all
@@ -120,6 +123,7 @@ impl VoiceStore {
         Ok(())
     }
 
+    #[allow(dead_code)] // Used by later tasks.
     pub fn mark_trained(&self, ids: &[String]) -> Result<()> {
         let mut all = self.samples()?;
         for s in all.iter_mut().filter(|s| ids.contains(&s.id)) {
@@ -132,6 +136,7 @@ impl VoiceStore {
         self.root.join(&sample.wav_file)
     }
 
+    #[allow(dead_code)] // Used by later tasks.
     pub fn counts(&self) -> Result<SampleCounts> {
         let mut c = SampleCounts {
             train: 0,
