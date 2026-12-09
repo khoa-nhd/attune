@@ -2,7 +2,15 @@
   "bundle": {
     "resources": {
       "resources": "resources",
-      "transcribe-libs": "."
+      "transcribe-libs": ".",
+      "../trainer/pyproject.toml": "_up_/trainer/pyproject.toml",
+      "../trainer/uv.lock": "_up_/trainer/uv.lock",
+      "../trainer/.python-version": "_up_/trainer/.python-version",
+      "../trainer/src/attune_trainer/*.py": "_up_/trainer/src/attune_trainer/",
+      "../trainer/src/attune_trainer/vendored/*.py": "_up_/trainer/src/attune_trainer/vendored/",
+      "../trainer/src/attune_trainer/vendored/lib/*.py": "_up_/trainer/src/attune_trainer/vendored/lib/",
+      "../trainer/src/attune_trainer/vendored/LICENSE": "_up_/trainer/src/attune_trainer/vendored/LICENSE",
+      "../trainer/src/attune_trainer/vendored/VENDORED.md": "_up_/trainer/src/attune_trainer/vendored/VENDORED.md"
     }
   }
 }
