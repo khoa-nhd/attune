@@ -1365,6 +1365,10 @@ spoken_languages?: string[]; overlay_position?: OverlayPosition; debug_mode?: bo
  */
 voice_enabled_packs?: string[]; 
 /**
+ * Ids of preset packs the person removed; they are not installed again at launch.
+ */
+voice_removed_presets?: string[]; 
+/**
  * Overrides the pack library index URL (advanced; no UI).
  */
 pack_library_url?: string | null; 

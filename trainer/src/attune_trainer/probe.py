@@ -16,7 +16,7 @@ _K = {
 def choose_tier(device: str, vram_gb: float | None, ram_gb: float) -> str:
     if device == "cuda" and vram_gb is not None and vram_gb >= 4:
         return "small_en"
-    if ram_gb >= 16:  # covers mps with ram >= 16 and any other device
+    if device != "cuda" and ram_gb >= 16:  # mps / cpu-only with enough RAM
         return "small_en"
     if ram_gb >= 8:
         return "base_en"

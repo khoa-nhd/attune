@@ -90,6 +90,15 @@ pub async fn voice_stop_sentence(
     tauri::async_runtime::spawn_blocking(move || {
         let session = session(&app)?;
         let recorder = AppRecorder::new(&app);
+        // Split, source and text come from the backend's own corpus and packs.
+        let sentence = packs::resolve_sentence(
+            &sentence,
+            corpus::general().map_err(|e| e.to_string())?,
+            |id| packs::repo(&app).and_then(|r| r.get(id)).ok().flatten(),
+        )
+        .inspect_err(|_| {
+            recorder.rm.cancel_recording_for(VOICE_BINDING_ID);
+        })?;
         if get_settings(&app).selected_model.is_empty() {
             recorder.rm.cancel_recording_for(VOICE_BINDING_ID);
             return Err("no_model".to_string());
@@ -160,8 +169,8 @@ pub fn voice_get_overview(app: AppHandle) -> Result<VoiceOverview, String> {
     let last = history::last(&voice_dir).map_err(|e| e.to_string())?;
     let packs = pack_summaries(&app, &session)?;
     let counts = session.counts()?;
-    let show_prompt = corrections::should_prompt(
-        counts.untrained_corrections,
+    let show_prompt = crate::voice::overview::show_correction_prompt(
+        &counts,
         get_settings(&app).correction_prompt_snoozed_until,
         chrono::Utc::now().timestamp(),
     );
@@ -316,10 +325,17 @@ pub fn voice_set_pack_enabled(app: AppHandle, id: String, enabled: bool) -> Resu
 #[tauri::command]
 #[specta::specta]
 pub fn voice_remove_pack(app: AppHandle, id: String) -> Result<(), String> {
-    packs::repo(&app)
-        .and_then(|r| r.remove(&id))
-        .map_err(|e| e.to_string())?;
+    let repo = packs::repo(&app).map_err(|e| e.to_string())?;
+    let was_preset = repo
+        .get(&id)
+        .ok()
+        .flatten()
+        .is_some_and(|p| p.source == packs::PackSource::Preset);
+    repo.remove(&id).map_err(|e| e.to_string())?;
     let mut settings = get_settings(&app);
+    if was_preset && !settings.voice_removed_presets.contains(&id) {
+        settings.voice_removed_presets.push(id.clone());
+    }
     settings.voice_enabled_packs.retain(|p| p != &id);
     crate::settings::write_settings(&app, settings);
     Ok(())

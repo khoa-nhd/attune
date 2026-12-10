@@ -2,6 +2,7 @@
 
 use super::session::PendingSentence;
 use super::store::{SampleSource, Split};
+use crate::settings::get_settings;
 use anyhow::{anyhow, bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -189,6 +190,45 @@ pub fn pending_sentences(pack: &Pack, recorded: &HashSet<String>) -> Vec<Pending
         .collect()
 }
 
+/// Rebuilds a sentence the frontend asked to record from what the backend
+/// knows: text, split and source come from `sentence_id`, never from the
+/// request. The request's source only names where to look (General corpus or
+/// one pack). Unknown ids, and any other source, are `bad_sentence`.
+pub fn resolve_sentence(
+    requested: &PendingSentence,
+    corpus: &[super::corpus::CorpusSentence],
+    pack: impl FnOnce(&str) -> Option<Pack>,
+) -> Result<PendingSentence, String> {
+    let bad = || "bad_sentence".to_string();
+    let id = requested.sentence_id.as_deref().ok_or_else(bad)?;
+    match &requested.source {
+        SampleSource::General => {
+            let s = corpus.iter().find(|s| s.id == id).ok_or_else(bad)?;
+            Ok(PendingSentence {
+                sentence_id: Some(s.id.clone()),
+                text: s.text.clone(),
+                source: SampleSource::General,
+                split: if s.test { Split::Test } else { Split::Train },
+            })
+        }
+        SampleSource::Pack { pack_id } => {
+            let pack = pack(pack_id).ok_or_else(bad)?;
+            let i = pack
+                .sentences
+                .iter()
+                .position(|s| s.id == id)
+                .ok_or_else(bad)?;
+            Ok(PendingSentence {
+                sentence_id: Some(id.to_string()),
+                text: pack.sentences[i].text.clone(),
+                source: SampleSource::Pack { pack_id: pack.id },
+                split: split_for_index(i),
+            })
+        }
+        SampleSource::Correction => Err(bad()),
+    }
+}
+
 /// `recorded` maps pack id to the sentence ids already recorded for it.
 pub fn summaries(
     packs: &[Pack],
@@ -364,12 +404,12 @@ impl PackRepo {
     }
 
     /// Copies bundled presets that are not installed yet; user edits are kept.
-    pub fn install_presets(&self, presets: &[&str]) -> Result<()> {
+    pub fn install_presets(&self, presets: &[&str], removed: &[String]) -> Result<()> {
         for raw in presets {
             let result = serde_json::from_str::<Pack>(raw)
                 .map_err(anyhow::Error::from)
                 .and_then(|p| {
-                    if self.path_for(&p.id)?.exists() {
+                    if removed.contains(&p.id) || self.path_for(&p.id)?.exists() {
                         Ok(())
                     } else {
                         self.install(&p)
@@ -401,7 +441,7 @@ pub const EMBEDDED_PRESETS: [&str; 4] = [
 
 /// Installs the bundled presets that are missing. Call at startup.
 pub fn install_presets(app: &tauri::AppHandle) -> Result<()> {
-    repo(app)?.install_presets(&EMBEDDED_PRESETS)
+    repo(app)?.install_presets(&EMBEDDED_PRESETS, &get_settings(app).voice_removed_presets)
 }
 
 /// The custom words used for transcription: the user's list plus the terms of
@@ -627,13 +667,110 @@ mod tests {
     #[test]
     fn install_presets_only_when_missing() {
         let (_d, r) = repo();
-        r.install_presets(&EMBEDDED_PRESETS).unwrap();
+        r.install_presets(&EMBEDDED_PRESETS, &[]).unwrap();
         assert_eq!(r.list().unwrap().len(), 4);
         let mut changed = r.get("medical").unwrap().unwrap();
         changed.title = "My edit".into();
         r.install(&changed).unwrap();
-        r.install_presets(&EMBEDDED_PRESETS).unwrap();
+        r.install_presets(&EMBEDDED_PRESETS, &[]).unwrap();
         assert_eq!(r.get("medical").unwrap().unwrap().title, "My edit");
+    }
+
+    fn claimed(id: Option<&str>, source: SampleSource, split: Split) -> PendingSentence {
+        PendingSentence {
+            sentence_id: id.map(String::from),
+            text: "forged text".into(),
+            source,
+            split,
+        }
+    }
+
+    #[test]
+    fn resolve_sentence_ignores_claimed_split_and_text() {
+        let corpus = vec![
+            super::super::corpus::CorpusSentence {
+                id: "g1".into(),
+                text: "real general".into(),
+                tags: vec![],
+                test: true,
+            },
+            super::super::corpus::CorpusSentence {
+                id: "g2".into(),
+                text: "real train".into(),
+                tags: vec![],
+                test: false,
+            },
+        ];
+        let r = resolve_sentence(
+            &claimed(Some("g1"), SampleSource::General, Split::Train),
+            &corpus,
+            |_| None,
+        )
+        .unwrap();
+        assert_eq!((r.split, r.text.as_str()), (Split::Test, "real general"));
+        let r = resolve_sentence(
+            &claimed(Some("g2"), SampleSource::General, Split::Test),
+            &corpus,
+            |_| None,
+        )
+        .unwrap();
+        assert_eq!(r.split, Split::Train);
+
+        let pack = sample_pack();
+        let want = split_for_index(4);
+        let id = pack.sentences[4].id.clone();
+        let r = resolve_sentence(
+            &claimed(
+                Some(&id),
+                SampleSource::Pack {
+                    pack_id: pack.id.clone(),
+                },
+                Split::Train,
+            ),
+            &corpus,
+            |_| Some(pack.clone()),
+        )
+        .unwrap();
+        assert_eq!(r.split, want);
+        assert_eq!(r.text, pack.sentences[4].text);
+    }
+
+    #[test]
+    fn resolve_sentence_rejects_unknown_ids_and_sources() {
+        let bad = Err("bad_sentence".to_string());
+        let pack = sample_pack();
+        for req in [
+            claimed(None, SampleSource::General, Split::Train),
+            claimed(Some("nope"), SampleSource::General, Split::Train),
+            claimed(Some("g1"), SampleSource::Correction, Split::Train),
+            claimed(
+                Some("nope"),
+                SampleSource::Pack {
+                    pack_id: pack.id.clone(),
+                },
+                Split::Train,
+            ),
+            claimed(
+                Some(&pack.sentences[0].id),
+                SampleSource::Pack {
+                    pack_id: "other-pack".into(),
+                },
+                Split::Train,
+            ),
+        ] {
+            let p = pack.clone();
+            let got = resolve_sentence(&req, &[], |id| (id == p.id).then(|| p.clone()));
+            assert_eq!(got, bad, "{req:?}");
+        }
+    }
+
+    #[test]
+    fn install_presets_skips_removed_ids() {
+        let (_d, r) = repo();
+        r.install_presets(&EMBEDDED_PRESETS, &["medical".to_string()])
+            .unwrap();
+        assert_eq!(r.list().unwrap().len(), 3);
+        assert!(r.get("medical").unwrap().is_none());
     }
 
     #[test]

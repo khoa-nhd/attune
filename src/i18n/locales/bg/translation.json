@@ -13,7 +13,8 @@
     "otherLanguages": "Други езици",
     "voiceModelReady": "Your voice model is ready: {{before}} → {{after}}",
     "voiceModelInstalled": "Your new voice model is installed: pick it in Models",
-    "voiceModelKept": "Kept your current model: no improvement"
+    "voiceModelKept": "Kept your current model: no improvement",
+    "voiceTrainingFailed": "Voice training failed"
   },
   "sidebar": {
     "general": "Общи",

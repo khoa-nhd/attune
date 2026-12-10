@@ -3,7 +3,10 @@ from attune_trainer.probe import choose_tier, estimate_eta
 
 def test_choose_tier():
     assert choose_tier("cuda", 4.0, 8) == "small_en"
-    assert choose_tier("cuda", 3.0, 16) == "small_en"
+    assert choose_tier("cuda", 6.0, 4) == "small_en"
+    assert choose_tier("cuda", 2.0, 16) == "base_en"
+    assert choose_tier("cuda", 3.0, 16) == "base_en"
+    assert choose_tier("cuda", 2.0, 4) == "vocab_only"
     assert choose_tier("mps", None, 16) == "small_en"
     assert choose_tier("cpu", None, 16) == "small_en"
     assert choose_tier("cpu", None, 8) == "base_en"

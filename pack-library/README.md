@@ -31,6 +31,9 @@ Rules, checked by the app:
 - 10 to 100 `terms`; 20 to 60 `sentences`, each 6 to 30 words.
 - Every term appears (any letter case) in at least one sentence.
 - The file is at most 512 KB.
+- When you update a pack, only append new sentences at the end and never reorder or remove
+  existing ones. Every fifth sentence (by position) is held out for testing, so changing the
+  order moves recorded sentences between the train and test sets.
 
 ## Index
 

@@ -37,7 +37,7 @@ const MIN_TOPIC: usize = 2;
 const MAX_TOPIC: usize = 80;
 const MAX_CONTEXT: usize = 1500;
 const MIN_WORDS: usize = 6;
-const MAX_WORDS: usize = 30;
+const MAX_WORDS: usize = 25;
 const MIN_SENTENCES: usize = 20;
 
 /// The system prompt is fixed; user text only appears in delimited sections of the user message.
@@ -386,6 +386,20 @@ mod tests {
         s.push(vec!["word"; 40].join(" ").into());
         let pack = parse_generated(&v.to_string(), &req()).unwrap();
         assert_eq!(pack.sentences.len(), 30);
+    }
+
+    #[test]
+    fn generated_sentences_are_capped_at_25_words() {
+        let mut v: serde_json::Value = serde_json::from_str(&good_json()).unwrap();
+        let s = v["sentences"].as_array_mut().unwrap();
+        s.push(vec!["word"; 26].join(" ").into());
+        s.push(vec!["word"; 25].join(" ").into());
+        let pack = parse_generated(&v.to_string(), &req()).unwrap();
+        assert_eq!(pack.sentences.len(), 31);
+        assert!(pack
+            .sentences
+            .iter()
+            .all(|s| s.text.split_whitespace().count() <= 25));
     }
 
     #[test]

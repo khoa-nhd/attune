@@ -25,6 +25,12 @@ pub fn can_train(counts: &SampleCounts) -> bool {
     counts.train >= MIN_TRAIN && counts.test >= MIN_TEST
 }
 
+/// The correction prompt only helps when training can actually start.
+pub fn show_correction_prompt(counts: &SampleCounts, snoozed_until: Option<i64>, now: i64) -> bool {
+    can_train(counts)
+        && super::corrections::should_prompt(counts.untrained_corrections, snoozed_until, now)
+}
+
 pub fn build_overview(
     counts: SampleCounts,
     corpus: &[CorpusSentence],
@@ -61,6 +67,16 @@ mod tests {
         assert!(!can_train(&counts(39, 10)));
         assert!(!can_train(&counts(40, 9)));
         assert!(!can_train(&counts(0, 0)));
+    }
+
+    #[test]
+    fn correction_prompt_needs_trainable_profile() {
+        let mut c = counts(39, 10);
+        c.untrained_corrections = 25;
+        assert!(!show_correction_prompt(&c, None, 100));
+        c.train = 40;
+        assert!(show_correction_prompt(&c, None, 100));
+        assert!(!show_correction_prompt(&c, Some(200), 100));
     }
 
     #[test]

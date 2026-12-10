@@ -300,6 +300,30 @@ pub fn job_outcome(step: &InstallStep) -> JobOutcome {
     }
 }
 
+/// Samples are marked trained only when the job's result was dealt with; a
+/// failed install leaves them for the next attempt.
+pub fn should_mark_trained(step: &InstallStep) -> bool {
+    !matches!(step, InstallStep::Failed(_))
+}
+
+/// A cancel is the user's own choice, never a failure to report.
+pub fn is_failure_code(code: &str) -> bool {
+    code != "cancelled"
+}
+
+/// The trainer's candidate model, only if it lies inside the job's output dir.
+fn checked_candidate(candidate: &Path, output_dir: &Path) -> std::io::Result<PathBuf> {
+    let candidate = candidate.canonicalize()?;
+    if candidate.starts_with(output_dir.canonicalize()?) {
+        Ok(candidate)
+    } else {
+        Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "model file is outside the job directory",
+        ))
+    }
+}
+
 /// The `job.json` the trainer reads: every train and test sample.
 pub fn build_job(
     job_id: &str,
@@ -611,13 +635,24 @@ pub fn probe(app: &AppHandle) -> Result<ProbeResult, String> {
     let samples = session(app)?.samples_with_paths()?;
     let args = probe_args(audio_seconds(&train_wavs(&samples)));
     let args: Vec<&OsStr> = args.iter().map(|a| a.as_os_str()).collect();
-    run_probe(trainer_command(app, &uv, &args)?)
+    run_probe(trainer_command(app, &uv, &args)?, &runner(app))
 }
 
-fn run_probe(cmd: Command) -> Result<ProbeResult, String> {
+fn run_probe(cmd: Command, runner: &TrainerRunner) -> Result<ProbeResult, String> {
     let (process, stdout, stderr) = TrainerProcess::spawn(cmd)?;
+    runner.set_probe(Some(Arc::clone(&process)));
+    let result = read_probe(&process, stdout, stderr);
+    runner.set_probe(None);
+    result
+}
+
+fn read_probe(
+    process: &TrainerProcess,
+    stdout: ChildStdout,
+    stderr: ChildStderr,
+) -> Result<ProbeResult, String> {
     let mut outcome: Option<Result<ProbeResult, String>> = None;
-    let (exit_ok, tail) = pump(&process, stdout, stderr, |event| match event {
+    let (exit_ok, tail) = pump(process, stdout, stderr, |event| match event {
         TrainerEvent::Probe(p) if outcome.is_none() => outcome = Some(Ok(p)),
         TrainerEvent::Error { code, message } if outcome.is_none() => {
             log::warn!("Trainer probe failed: {code}: {message}");
@@ -650,6 +685,8 @@ struct RunningJob {
 #[derive(Default)]
 pub struct TrainerRunner {
     current: Mutex<Option<RunningJob>>,
+    /// The probe child, so quitting Attune doesn't leave it running.
+    probe: Mutex<Option<Arc<TrainerProcess>>>,
 }
 
 impl TrainerRunner {
@@ -671,10 +708,19 @@ impl TrainerRunner {
         }
     }
 
-    /// Kills the running job, if any. Used when Attune exits.
+    fn set_probe(&self, process: Option<Arc<TrainerProcess>>) {
+        if let Ok(mut probe) = self.probe.lock() {
+            *probe = process;
+        }
+    }
+
+    /// Kills the running job and probe, if any. Used when Attune exits.
     pub fn kill(&self) {
         if let Some(job) = self.current() {
             job.process.kill();
+        }
+        if let Some(probe) = self.probe.lock().ok().and_then(|p| p.clone()) {
+            probe.kill();
         }
     }
 }
@@ -815,12 +861,13 @@ fn finish(app: &AppHandle, job: &RunningJob, event: TrainerEvent) {
         TrainerEvent::Error { code, message } => {
             log::warn!("Voice training job {} failed: {code}: {message}", job.id);
             // A cancel is the user's own choice, not a failure.
-            if code != "cancelled" {
+            if is_failure_code(code) {
                 notices::raise(
                     app,
                     Notice::new(NoticeCode::TrainingFailed, NoticeSource::Training)
                         .with_detail(code.clone()),
                 );
+                notify_failure(app);
             }
         }
         _ => {}
@@ -831,19 +878,31 @@ fn finish(app: &AppHandle, job: &RunningJob, event: TrainerEvent) {
 /// Installs an improved model (or drops the candidate), records the result,
 /// marks the job's samples trained and tells the user.
 fn install(app: &AppHandle, job: &RunningJob, result: &TrainResult) {
-    let candidate = PathBuf::from(&result.gguf_path);
-    let step = if should_accept(result.accuracy_before, result.accuracy_after) {
-        match install_model(app, &candidate) {
-            Ok((model_id, selected)) => InstallStep::Installed { model_id, selected },
-            Err(e) => {
-                log::error!("Failed to install the voice model: {e}");
-                InstallStep::Failed(e.to_string())
+    // The path comes from the trainer's output; never copy or delete a file
+    // outside the job's own directory.
+    let candidate = checked_candidate(Path::new(&result.gguf_path), &job.output_dir);
+    let step = match &candidate {
+        Err(e) => {
+            log::error!(
+                "Rejected the trainer's model path {}: {e}",
+                result.gguf_path
+            );
+            InstallStep::Failed(e.to_string())
+        }
+        Ok(candidate) if should_accept(result.accuracy_before, result.accuracy_after) => {
+            match install_model(app, candidate) {
+                Ok((model_id, selected)) => InstallStep::Installed { model_id, selected },
+                Err(e) => {
+                    log::error!("Failed to install the voice model: {e}");
+                    InstallStep::Failed(e.to_string())
+                }
             }
         }
-    } else {
-        InstallStep::NotImproved
+        Ok(_) => InstallStep::NotImproved,
     };
-    let _ = std::fs::remove_file(&candidate);
+    if let Ok(candidate) = &candidate {
+        let _ = std::fs::remove_file(candidate);
+    }
     let outcome = job_outcome(&step);
 
     match voice_dir(app) {
@@ -864,15 +923,17 @@ fn install(app: &AppHandle, job: &RunningJob, result: &TrainResult) {
         }
         Err(e) => log::error!("Voice dir unavailable: {e}"),
     }
-    match session(app).and_then(|s| s.mark_trained(&job.train_ids)) {
-        Ok(()) => {}
-        Err(e) => log::error!("Failed to mark samples trained: {e}"),
+    if should_mark_trained(&step) {
+        if let Err(e) = session(app).and_then(|s| s.mark_trained(&job.train_ids)) {
+            log::error!("Failed to mark samples trained: {e}");
+        }
     }
     if let Some(detail) = outcome.failure {
         notices::raise(
             app,
             Notice::new(NoticeCode::TrainingFailed, NoticeSource::Training).with_detail(detail),
         );
+        notify_failure(app);
     }
     if let Some(kind) = outcome.notification {
         notify(app, kind, result);
@@ -908,6 +969,23 @@ fn install_model(app: &AppHandle, candidate: &Path) -> anyhow::Result<(String, b
     Ok((model_id, selected))
 }
 
+fn show_notification(app: &AppHandle, body: String) {
+    if let Err(e) = app
+        .notification()
+        .builder()
+        .title(app.package_info().name.clone())
+        .body(body)
+        .show()
+    {
+        log::warn!("Failed to show the training notification: {e}");
+    }
+}
+
+fn notify_failure(app: &AppHandle) {
+    let strings = get_tray_translations(Some(get_settings(app).app_language));
+    show_notification(app, strings.voice_training_failed);
+}
+
 fn notify(app: &AppHandle, kind: NotificationKind, result: &TrainResult) {
     let strings = get_tray_translations(Some(get_settings(app).app_language));
     let body = match kind {
@@ -918,15 +996,7 @@ fn notify(app: &AppHandle, kind: NotificationKind, result: &TrainResult) {
         NotificationKind::InstalledNotSelected => strings.voice_model_installed,
         NotificationKind::Kept => strings.voice_model_kept,
     };
-    if let Err(e) = app
-        .notification()
-        .builder()
-        .title(app.package_info().name.clone())
-        .body(body)
-        .show()
-    {
-        log::warn!("Failed to show the training notification: {e}");
-    }
+    show_notification(app, body);
 }
 
 /// Asks the running job to stop; kills it if it hasn't after 10 s.
@@ -1396,6 +1466,79 @@ mod tests {
         );
     }
 
+    fn sleeper() -> Command {
+        #[cfg(windows)]
+        let mut cmd = {
+            let mut c = Command::new("ping");
+            c.args(["-n", "30", "127.0.0.1"]);
+            c
+        };
+        #[cfg(unix)]
+        let mut cmd = {
+            use std::os::unix::process::CommandExt;
+            let mut c = Command::new("sleep");
+            c.arg("30");
+            c.process_group(0);
+            c
+        };
+        cmd.stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000);
+        }
+        cmd
+    }
+
+    #[test]
+    fn kill_stops_a_running_probe() {
+        let runner = TrainerRunner::default();
+        let (process, _stdout, _stderr) = TrainerProcess::spawn(sleeper()).unwrap();
+        runner.set_probe(Some(Arc::clone(&process)));
+        let started = Instant::now();
+        runner.kill();
+        let status = process.child.lock().unwrap().wait().unwrap();
+        assert!(!status.success());
+        assert!(started.elapsed() < Duration::from_secs(10));
+    }
+
+    #[test]
+    fn failed_install_does_not_mark_samples_trained() {
+        assert!(!should_mark_trained(&InstallStep::Failed("disk".into())));
+        assert!(should_mark_trained(&InstallStep::NotImproved));
+        assert!(should_mark_trained(&InstallStep::Installed {
+            model_id: "m".into(),
+            selected: true,
+        }));
+    }
+
+    #[test]
+    fn a_cancel_is_not_a_failure() {
+        assert!(!is_failure_code("cancelled"));
+        assert!(is_failure_code("train_failed"));
+    }
+
+    #[test]
+    fn candidate_must_be_inside_the_output_dir() {
+        let out = tempfile::tempdir().unwrap();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let inside = out.path().join("result.gguf");
+        let outside = elsewhere.path().join("result.gguf");
+        std::fs::write(&inside, b"x").unwrap();
+        std::fs::write(&outside, b"x").unwrap();
+        assert!(checked_candidate(&inside, out.path()).is_ok());
+        assert!(checked_candidate(&outside, out.path()).is_err());
+        // `..` can't be used to climb out of it.
+        let sneaky = out
+            .path()
+            .join("..")
+            .join(elsewhere.path().file_name().unwrap());
+        assert!(checked_candidate(&sneaky.join("result.gguf"), out.path()).is_err());
+        assert!(checked_candidate(&out.path().join("missing.gguf"), out.path()).is_err());
+    }
+
     #[test]
     fn uv_is_also_looked_for_where_installers_put_it() {
         let home = Path::new("/home/me");
@@ -1428,7 +1571,10 @@ mod tests {
         let args = probe_args(240.0);
         let args: Vec<&OsStr> = args.iter().map(|a| a.as_os_str()).collect();
         let started = Instant::now();
-        let result = run_probe(uv_command(&uv, &dev_trainer_dir(), None, &args));
+        let result = run_probe(
+            uv_command(&uv, &dev_trainer_dir(), None, &args),
+            &TrainerRunner::default(),
+        );
         println!("probe after {:?}: {result:?}", started.elapsed());
         assert!(result.is_ok(), "{result:?}");
     }
