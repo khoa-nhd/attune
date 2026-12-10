@@ -105,11 +105,13 @@ The voice trainer lives in `trainer/` and runs through [uv](https://docs.astral.
 
 ```bash
 cd trainer
-uv sync                 # create trainer/.venv with all dependencies (a few GB: torch, transformers)
-uv run pytest -q        # fast suite
-uv run pytest -q -m slow  # slow tests (downloads models, long)
-uv run attune-trainer probe --train-audio-seconds 600   # check hardware tier
+uv sync --extra cpu                 # create trainer/.venv with the CPU torch build
+uv run --extra cpu pytest -q        # fast suite
+uv run --extra cpu pytest -q -m slow  # slow tests (downloads models, long)
+uv run --extra cpu attune-trainer probe --train-audio-seconds 600   # check hardware tier
 ```
+
+Torch comes from one of two extras, and every command needs one: `cpu` (the default everywhere) or `cuda` (the CUDA 12.4 build, ~2.5 GB more, Windows/Linux only). The app passes `--extra cuda` only when an NVIDIA GPU is present and the user turns on "Train on my NVIDIA GPU".
 
 In `bun run tauri dev` the app runs the trainer straight from `trainer/`. In a release build the `trainer/` folder is bundled as a resource (without `.venv`, caches or tests) and uv creates its environment outside the install folder.
 

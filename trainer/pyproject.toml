@@ -4,7 +4,6 @@ version = "0.1.0"
 description = "Attune per-user Whisper fine-tuning worker"
 requires-python = ">=3.11,<3.13"
 dependencies = [
-  "torch>=2.4,<2.6",
   "transformers>=4.46,<4.50",
   "peft>=0.13,<0.15",
   "safetensors",
@@ -16,6 +15,13 @@ dependencies = [
   "huggingface_hub",
   "transcribe-cpp==0.6.0",
 ]
+
+# Exactly one torch build is chosen at run time (`uv run --extra cpu|cuda`).
+# CPU is the default; the CUDA build (~2.5 GB more) only on an NVIDIA GPU
+# when the user turns it on.
+[project.optional-dependencies]
+cpu = ["torch>=2.4,<2.6"]
+cuda = ["torch>=2.4,<2.6"]
 
 [project.scripts]
 attune-trainer = "attune_trainer.cli:main"
@@ -30,8 +36,20 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/attune_trainer"]
 
+[tool.uv]
+conflicts = [[{ extra = "cpu" }, { extra = "cuda" }]]
+
 [tool.uv.sources]
-torch = { index = "pytorch-cu124", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }
+# macOS has no CUDA; its PyPI torch is already CPU/MPS only.
+torch = [
+  { index = "pytorch-cpu", extra = "cpu", marker = "sys_platform != 'darwin'" },
+  { index = "pytorch-cu124", extra = "cuda", marker = "sys_platform != 'darwin'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [[tool.uv.index]]
 name = "pytorch-cu124"

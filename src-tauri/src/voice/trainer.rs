@@ -402,19 +402,37 @@ fn trainer_command(app: &AppHandle, uv: &Path, args: &[&OsStr]) -> Result<Comman
                 .join("trainer-env"),
         )
     };
-    Ok(uv_command(uv, &dir, env_dir.as_deref(), args))
+    let gpu = get_settings(app).trainer_use_gpu;
+    Ok(uv_command(uv, &dir, env_dir.as_deref(), gpu, args))
 }
 
-/// `uv run [--frozen --no-dev] --project <dir> attune-trainer <args>`. With
-/// `env_dir` (the bundled, read-only project) uv.lock stays as shipped and the
-/// environment goes there instead of `<dir>/.venv`.
-fn uv_command(uv: &Path, dir: &Path, env_dir: Option<&Path>, args: &[&OsStr]) -> Command {
+/// The trainer extra that picks the torch build: CPU unless the user chose
+/// their NVIDIA GPU (the CUDA build is ~2.5 GB more).
+fn torch_extra(gpu: bool) -> &'static str {
+    if gpu {
+        "cuda"
+    } else {
+        "cpu"
+    }
+}
+
+/// `uv run [--frozen --no-dev] --extra <cpu|cuda> --project <dir> attune-trainer <args>`.
+/// With `env_dir` (the bundled, read-only project) uv.lock stays as shipped and
+/// the environment goes there instead of `<dir>/.venv`.
+fn uv_command(
+    uv: &Path,
+    dir: &Path,
+    env_dir: Option<&Path>,
+    gpu: bool,
+    args: &[&OsStr],
+) -> Command {
     let mut cmd = Command::new(uv);
     cmd.arg("run");
     if let Some(env_dir) = env_dir {
         cmd.args(["--frozen", "--no-dev"]);
         cmd.env("UV_PROJECT_ENVIRONMENT", env_dir);
     }
+    cmd.args(["--extra", torch_extra(gpu)]);
     cmd.arg("--project")
         .arg(dir)
         .arg("attune-trainer")
@@ -435,6 +453,34 @@ fn uv_command(uv: &Path, dir: &Path, env_dir: Option<&Path>, args: &[&OsStr]) ->
         cmd.process_group(0);
     }
     cmd
+}
+
+/// Whether an NVIDIA GPU with a working driver is present (`nvidia-smi -L`
+/// lists one). Never true on macOS.
+pub fn has_nvidia_gpu() -> bool {
+    if cfg!(target_os = "macos") {
+        return false;
+    }
+    let mut cmd = Command::new("nvidia-smi");
+    cmd.arg("-L")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    match cmd.output() {
+        Ok(out) => out.status.success() && lists_gpu(&String::from_utf8_lossy(&out.stdout)),
+        Err(_) => false,
+    }
+}
+
+/// `nvidia-smi -L` prints one `GPU <n>: <name> (UUID: ...)` line per GPU.
+fn lists_gpu(output: &str) -> bool {
+    output.lines().any(|l| l.trim_start().starts_with("GPU "))
 }
 
 fn probe_args(train_audio_seconds: f64) -> Vec<std::ffi::OsString> {
@@ -1562,6 +1608,28 @@ mod tests {
         assert!(extra_uv_dirs(None, false).is_empty());
     }
 
+    #[test]
+    fn torch_build_is_cpu_unless_gpu_chosen() {
+        let args = |gpu| {
+            uv_command(Path::new("uv"), Path::new("t"), None, gpu, &[])
+                .get_args()
+                .map(|a| a.to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+        };
+        assert!(args(false).windows(2).any(|w| w == ["--extra", "cpu"]));
+        assert!(args(true).windows(2).any(|w| w == ["--extra", "cuda"]));
+        assert!(!args(false).contains(&"cuda".to_string()));
+    }
+
+    #[test]
+    fn nvidia_smi_listing_is_recognised() {
+        assert!(lists_gpu(
+            "GPU 0: NVIDIA GeForce RTX 3060 (UUID: GPU-1234)\n"
+        ));
+        assert!(!lists_gpu(""));
+        assert!(!lists_gpu("No devices were found\n"));
+    }
+
     /// Runs the real trainer once (needs uv and network on first use):
     /// `cargo test --lib voice::trainer::tests::real_probe -- --ignored --nocapture`
     #[test]
@@ -1572,7 +1640,7 @@ mod tests {
         let args: Vec<&OsStr> = args.iter().map(|a| a.as_os_str()).collect();
         let started = Instant::now();
         let result = run_probe(
-            uv_command(&uv, &dev_trainer_dir(), None, &args),
+            uv_command(&uv, &dev_trainer_dir(), None, false, &args),
             &TrainerRunner::default(),
         );
         println!("probe after {:?}: {result:?}", started.elapsed());

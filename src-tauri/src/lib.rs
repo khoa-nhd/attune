@@ -847,6 +847,8 @@ pub fn run(cli_args: CliArgs) {
             commands::voice::voice_save_correction,
             commands::voice::voice_snooze_correction_prompt,
             commands::voice::voice_probe,
+            commands::voice::voice_gpu_status,
+            commands::voice::voice_set_use_gpu,
             commands::voice::voice_start_training,
             commands::voice::voice_cancel_training,
             commands::voice::voice_list_packs,

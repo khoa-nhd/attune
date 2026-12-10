@@ -1126,6 +1126,29 @@ async voiceSnoozeCorrectionPrompt() : Promise<Result<null, string>> {
 }
 },
 /**
+ * Whether training can use an NVIDIA GPU, and whether the user turned it on.
+ */
+async voiceGpuStatus() : Promise<Result<GpuStatus, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_gpu_status") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Chooses the GPU (CUDA) or CPU torch build for the next probe and training.
+ * Errors: `training_running`.
+ */
+async voiceSetUseGpu(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_set_use_gpu", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Checks the machine and estimates training time for the recorded samples.
  * `Err("uv_missing")` when `uv` isn't installed.
  */
@@ -1394,7 +1417,11 @@ pack_generator_model?: string;
 /**
  * Unix time until which the "train more with your corrections" prompt is hidden.
  */
-correction_prompt_snoozed_until?: number | null; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
+correction_prompt_snoozed_until?: number | null; 
+/**
+ * Train on the NVIDIA GPU (downloads the CUDA torch build). Off by default.
+ */
+trainer_use_gpu?: boolean; model_unload_timeout?: ModelUnloadTimeout; word_correction_threshold?: number; history_limit?: number; recording_retention_period?: RecordingRetentionPeriod; paste_method?: PasteMethod; clipboard_handling?: ClipboardHandling; auto_submit?: boolean; auto_submit_key?: AutoSubmitKey; post_process_enabled?: boolean; post_process_provider_id?: string; post_process_providers?: PostProcessProvider[]; post_process_api_keys?: SecretMap; post_process_models?: Partial<{ [key in string]: string }>; post_process_prompts?: LLMPrompt[]; post_process_selected_prompt_id?: string | null; mute_while_recording?: boolean; append_trailing_space?: boolean; app_language?: string; theme?: Theme; experimental_enabled?: boolean; lazy_stream_close?: boolean; 
 /**
  * Experimental, macOS only: move a Bluetooth headset (AirPods) to this
  * Mac while recording, so its microphone does not return silence while
@@ -1477,6 +1504,15 @@ export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
 export type CorpusSentence = { id: string; text: string; tags: string[]; test: boolean }
 export type CustomSounds = { start: boolean; stop: boolean }
 export type GpuDeviceOption = { id: string; name: string; total_vram_mb: number }
+export type GpuStatus = { 
+/**
+ * An NVIDIA GPU is present, so the CUDA build can be offered.
+ */
+has_nvidia: boolean; 
+/**
+ * The user chose to train on it.
+ */
+use_gpu: boolean }
 export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; 
 /**
  * The name of the file this entry was transcribed from; `None` for a

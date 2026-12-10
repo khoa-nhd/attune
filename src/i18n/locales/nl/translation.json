@@ -198,7 +198,9 @@
       },
       "cancelling": "Cancelling...",
       "preparing": "Checking this computer for training...",
-      "preparingHint": "The first time, Attune downloads its training tools (a few GB). This can take 10-30 minutes; keep Attune open."
+      "preparingHint": "The first time, Attune downloads its training tools (about 1 GB). This can take a few minutes; keep Attune open.",
+      "useGpu": "Train on my NVIDIA GPU",
+      "useGpuHint": "Much faster, but downloads about 2.5 GB more the first time."
     },
     "corrections": {
       "promptLabel": "Train with your corrections",

@@ -4,6 +4,8 @@ import { useVoiceStore } from "@/stores/voiceStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { SettingsGroup } from "../ui/SettingsGroup";
 import { Button } from "../ui/Button";
+import { ToggleSwitch } from "../ui/ToggleSwitch";
+import { commands, type GpuStatus } from "@/bindings";
 import { ScoreCard, type ModelStatus } from "./ScoreCard";
 
 const UV_INSTALL_WINDOWS =
@@ -57,6 +59,8 @@ export const TrainingPanel: React.FC<TrainingPanelProps> = ({
   const cancelTraining = useVoiceStore((s) => s.cancelTraining);
   const selectedModel = useSettingsStore((s) => s.settings?.selected_model);
   const [lighter, setLighter] = useState(false);
+  const [gpu, setGpu] = useState<GpuStatus | null>(null);
+  const [gpuUpdating, setGpuUpdating] = useState(false);
 
   const canTrain = overview?.can_train ?? false;
   const running = training.phase === "running";
@@ -64,6 +68,32 @@ export const TrainingPanel: React.FC<TrainingPanelProps> = ({
   useEffect(() => {
     if (canTrain && !running && probe.status === "idle") void runProbe();
   }, [canTrain, running, probe.status, runProbe]);
+
+  // The GPU choice is only offered when an NVIDIA card is present.
+  useEffect(() => {
+    if (!canTrain) return;
+    let live = true;
+    void commands.voiceGpuStatus().then((res) => {
+      if (live && res.status === "ok") setGpu(res.data);
+    });
+    return () => {
+      live = false;
+    };
+  }, [canTrain]);
+
+  const setUseGpu = async (enabled: boolean) => {
+    setGpuUpdating(true);
+    try {
+      const res = await commands.voiceSetUseGpu(enabled);
+      if (res.status === "ok") {
+        setGpu((g) => (g ? { ...g, use_gpu: enabled } : g));
+        // The other torch build changes the device, ETA and download.
+        void runProbe();
+      }
+    } finally {
+      setGpuUpdating(false);
+    }
+  };
 
   if (!overview) return null;
 
@@ -236,6 +266,18 @@ export const TrainingPanel: React.FC<TrainingPanelProps> = ({
         </p>
       )}
       {renderBody()}
+      {gpu?.has_nvidia && canTrain && !running && (
+        <ToggleSwitch
+          checked={gpu.use_gpu}
+          onChange={(enabled) => void setUseGpu(enabled)}
+          disabled={probe.status === "loading"}
+          isUpdating={gpuUpdating}
+          label={t("voice.training.useGpu")}
+          description={t("voice.training.useGpuHint")}
+          descriptionMode="inline"
+          grouped
+        />
+      )}
     </SettingsGroup>
   );
 };

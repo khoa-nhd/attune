@@ -239,6 +239,40 @@ pub async fn voice_probe(app: AppHandle) -> Result<ProbeResult, String> {
         .map_err(|e| e.to_string())?
 }
 
+#[derive(serde::Serialize, specta::Type)]
+pub struct GpuStatus {
+    /// An NVIDIA GPU is present, so the CUDA build can be offered.
+    pub has_nvidia: bool,
+    /// The user chose to train on it.
+    pub use_gpu: bool,
+}
+
+/// Whether training can use an NVIDIA GPU, and whether the user turned it on.
+#[tauri::command]
+#[specta::specta]
+pub async fn voice_gpu_status(app: AppHandle) -> Result<GpuStatus, String> {
+    tauri::async_runtime::spawn_blocking(move || GpuStatus {
+        has_nvidia: trainer::has_nvidia_gpu(),
+        use_gpu: get_settings(&app).trainer_use_gpu,
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// Chooses the GPU (CUDA) or CPU torch build for the next probe and training.
+/// Errors: `training_running`.
+#[tauri::command]
+#[specta::specta]
+pub fn voice_set_use_gpu(app: AppHandle, enabled: bool) -> Result<(), String> {
+    if app.state::<trainer::TrainerRunner>().is_running() {
+        return Err("training_running".to_string());
+    }
+    let mut settings = get_settings(&app);
+    settings.trainer_use_gpu = enabled;
+    crate::settings::write_settings(&app, settings);
+    Ok(())
+}
+
 /// Starts training in the background; `tier` is `small_en` or `base_en`.
 /// Progress and the result arrive as `voice-trainer-event`.
 #[tauri::command]

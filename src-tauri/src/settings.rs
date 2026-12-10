@@ -484,6 +484,9 @@ pub struct AppSettings {
     /// Unix time until which the "train more with your corrections" prompt is hidden.
     #[serde(default)]
     pub correction_prompt_snoozed_until: Option<i64>,
+    /// Train on the NVIDIA GPU (downloads the CUDA torch build). Off by default.
+    #[serde(default)]
+    pub trainer_use_gpu: bool,
     #[serde(default)]
     pub model_unload_timeout: ModelUnloadTimeout,
     #[serde(default = "default_word_correction_threshold")]
@@ -1066,6 +1069,7 @@ pub fn get_default_settings() -> AppSettings {
         pack_generator_provider_id: default_pack_generator_provider_id(),
         pack_generator_model: default_pack_generator_model(),
         correction_prompt_snoozed_until: None,
+        trainer_use_gpu: false,
         model_unload_timeout: ModelUnloadTimeout::default(),
         word_correction_threshold: default_word_correction_threshold(),
         history_limit: default_history_limit(),

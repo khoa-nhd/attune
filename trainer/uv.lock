@@ -2,13 +2,25 @@ version = 1
 revision = 5
 requires-python = ">=3.11, <3.13"
 resolution-markers = [
-    "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux') or (platform_python_implementation != 'CPython' and sys_platform == 'linux') or sys_platform == 'win32')",
-    "python_full_version < '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux') or (platform_python_implementation != 'CPython' and sys_platform == 'linux') or sys_platform == 'win32')",
-    "python_full_version >= '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
-    "python_full_version < '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
-    "python_full_version >= '3.12' and sys_platform != 'linux' and sys_platform != 'win32'",
-    "python_full_version < '3.12' and sys_platform != 'linux' and sys_platform != 'win32'",
+    "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'))",
+    "python_full_version < '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'))",
+    "python_full_version >= '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'",
+    "python_full_version < '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'",
+    "python_full_version >= '3.12' and sys_platform == 'darwin' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'",
+    "python_full_version < '3.12' and sys_platform == 'darwin' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'",
+    "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'))",
+    "python_full_version < '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'))",
+    "python_full_version >= '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
+    "python_full_version < '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
+    "python_full_version >= '3.12' and sys_platform == 'darwin' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
+    "python_full_version < '3.12' and sys_platform == 'darwin' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
+    "python_full_version >= '3.12' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
+    "python_full_version < '3.12' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
 ]
+conflicts = [[
+    { package = "attune-trainer", extra = "cpu" },
+    { package = "attune-trainer", extra = "cuda" },
+]]
 
 [[package]]
 name = "accelerate"
@@ -21,9 +33,11 @@ dependencies = [
     { name = "psutil" },
     { name = "pyyaml" },
     { name = "safetensors" },
-    { name = "torch", version = "2.5.1", source = { registry = "https://download.pytorch.org/whl/cu124" }, marker = "platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'" },
-    { name = "torch", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
-    { name = "torch", version = "2.5.1+cu124", source = { registry = "https://download.pytorch.org/whl/cu124" }, marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' or sys_platform == 'win32'" },
+    { name = "torch", version = "2.5.1", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "torch", version = "2.5.1", source = { registry = "https://download.pytorch.org/whl/cu124" }, marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "torch", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform == 'darwin' or (extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "torch", version = "2.5.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "torch", version = "2.5.1+cu124", source = { registry = "https://download.pytorch.org/whl/cu124" }, marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cuda' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/f5/b5/1d3ed029ac71d3f2961346829a268da923698e9fd63f218f78841f216bfd/accelerate-1.15.0.tar.gz", hash = "sha256:5654f8c5eaa0d4fa68b33e287a97765da6849bf6d51dcac874e73fbbddfb6134", size = 422615, upload-time = "2026-09-09T13:04:49.078Z" }
 wheels = [
@@ -43,11 +57,20 @@ dependencies = [
     { name = "psutil" },
     { name = "safetensors" },
     { name = "soundfile" },
-    { name = "torch", version = "2.5.1", source = { registry = "https://download.pytorch.org/whl/cu124" }, marker = "platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'" },
-    { name = "torch", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
-    { name = "torch", version = "2.5.1+cu124", source = { registry = "https://download.pytorch.org/whl/cu124" }, marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' or sys_platform == 'win32'" },
     { name = "transcribe-cpp" },
     { name = "transformers" },
+]
+
+[package.optional-dependencies]
+cpu = [
+    { name = "torch", version = "2.5.1", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "torch", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "torch", version = "2.5.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+]
+cuda = [
+    { name = "torch", version = "2.5.1", source = { registry = "https://download.pytorch.org/whl/cu124" }, marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "torch", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "(sys_platform == 'darwin' or extra == 'extra-14-attune-trainer-cpu') and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "torch", version = "2.5.1+cu124", source = { registry = "https://download.pytorch.org/whl/cu124" }, marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cuda' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
 ]
 
 [package.dev-dependencies]
@@ -65,11 +88,14 @@ requires-dist = [
     { name = "psutil" },
     { name = "safetensors" },
     { name = "soundfile" },
-    { name = "torch", marker = "sys_platform != 'linux' and sys_platform != 'win32'", specifier = ">=2.4,<2.6" },
-    { name = "torch", marker = "sys_platform == 'linux' or sys_platform == 'win32'", specifier = ">=2.4,<2.6", index = "https://download.pytorch.org/whl/cu124" },
+    { name = "torch", marker = "sys_platform == 'darwin' and extra == 'cpu'", specifier = ">=2.4,<2.6" },
+    { name = "torch", marker = "sys_platform == 'darwin' and extra == 'cuda'", specifier = ">=2.4,<2.6" },
+    { name = "torch", marker = "sys_platform != 'darwin' and extra == 'cpu'", specifier = ">=2.4,<2.6", index = "https://download.pytorch.org/whl/cpu", conflict = { package = "attune-trainer", extra = "cpu" } },
+    { name = "torch", marker = "sys_platform != 'darwin' and extra == 'cuda'", specifier = ">=2.4,<2.6", index = "https://download.pytorch.org/whl/cu124", conflict = { package = "attune-trainer", extra = "cuda" } },
     { name = "transcribe-cpp", specifier = "==0.6.0" },
     { name = "transformers", specifier = ">=4.46,<4.50" },
 ]
+provides-extras = ["cpu", "cuda"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest" }]
@@ -357,9 +383,13 @@ name = "networkx"
 version = "3.6.1"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version < '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux') or (platform_python_implementation != 'CPython' and sys_platform == 'linux') or sys_platform == 'win32')",
-    "python_full_version < '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
-    "python_full_version < '3.12' and sys_platform != 'linux' and sys_platform != 'win32'",
+    "python_full_version < '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'))",
+    "python_full_version < '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'",
+    "python_full_version < '3.12' and sys_platform == 'darwin' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'",
+    "python_full_version < '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'))",
+    "python_full_version < '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
+    "python_full_version < '3.12' and sys_platform == 'darwin' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
+    "python_full_version < '3.12' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/6a/51/63fe664f3908c97be9d2e4f1158eb633317598cfa6e1fc14af5383f17512/networkx-3.6.1.tar.gz", hash = "sha256:26b7c357accc0c8cde558ad486283728b65b6a95d85ee1cd66bafab4c8168509", size = 2517025, upload-time = "2025-12-08T17:02:39.908Z" }
 wheels = [
@@ -371,9 +401,13 @@ name = "networkx"
 version = "3.7"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux') or (platform_python_implementation != 'CPython' and sys_platform == 'linux') or sys_platform == 'win32')",
-    "python_full_version >= '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
-    "python_full_version >= '3.12' and sys_platform != 'linux' and sys_platform != 'win32'",
+    "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'))",
+    "python_full_version >= '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'",
+    "python_full_version >= '3.12' and sys_platform == 'darwin' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'",
+    "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'))",
+    "python_full_version >= '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
+    "python_full_version >= '3.12' and sys_platform == 'darwin' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
+    "python_full_version >= '3.12' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/dc/76/3af777226b63a5e64a6b36b1ec5855c14e2b94a37096d4760e595fc43511/networkx-3.7.tar.gz", hash = "sha256:fd77a511bd90f39f3d016351345b52cf5319b813bdca01de3f755d3cca62e96a", size = 1866482, upload-time = "2026-09-21T16:45:16.974Z" }
 wheels = [
@@ -455,9 +489,6 @@ wheels = [
 name = "nvidia-cufft-cu12"
 version = "11.2.1.3"
 source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "nvidia-nvjitlink-cu12" },
-]
 wheels = [
     { url = "https://files.pythonhosted.org/packages/27/94/3266821f65b92b3138631e9c8e7fe1fb513804ac934485a8d05776e1dd43/nvidia_cufft_cu12-11.2.1.3-py3-none-manylinux2014_x86_64.whl", hash = "sha256:f083fc24912aa410be21fa16d157fed2055dab1cc4b6934a0e03cba69eb242b9", size = 211459117, upload-time = "2024-04-03T20:57:40.402Z" },
 ]
@@ -539,9 +570,11 @@ dependencies = [
     { name = "psutil" },
     { name = "pyyaml" },
     { name = "safetensors" },
-    { name = "torch", version = "2.5.1", source = { registry = "https://download.pytorch.org/whl/cu124" }, marker = "platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'" },
-    { name = "torch", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux' and sys_platform != 'win32'" },
-    { name = "torch", version = "2.5.1+cu124", source = { registry = "https://download.pytorch.org/whl/cu124" }, marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' or sys_platform == 'win32'" },
+    { name = "torch", version = "2.5.1", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "torch", version = "2.5.1", source = { registry = "https://download.pytorch.org/whl/cu124" }, marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "torch", version = "2.5.1", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform == 'darwin' or (extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "torch", version = "2.5.1+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "torch", version = "2.5.1+cu124", source = { registry = "https://download.pytorch.org/whl/cu124" }, marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cuda' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
     { name = "tqdm" },
     { name = "transformers" },
 ]
@@ -834,20 +867,45 @@ wheels = [
 [[package]]
 name = "torch"
 version = "2.5.1"
+source = { registry = "https://download.pytorch.org/whl/cpu" }
+resolution-markers = [
+    "python_full_version >= '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
+    "python_full_version < '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
+]
+dependencies = [
+    { name = "filelock", marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "fsspec", marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "jinja2", marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "setuptools", marker = "(python_full_version >= '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "sympy", marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "typing-extensions", marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+]
+wheels = [
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.5.1-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:d5b3203f191bc40783c99488d2e776dcf93ac431a59491d627a1ca5b3ae20b22", upload-time = "2024-10-29T23:02:06Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.5.1-cp311-none-macosx_11_0_arm64.whl", hash = "sha256:31f8c39660962f9ae4eeec995e3049b5492eb7360dd4f07377658ef4d728fa4c", upload-time = "2024-10-29T23:02:11Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.5.1-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:36d1be99281b6f602d9639bd0af3ee0006e7aab16f6718d86f709d395b6f262c", upload-time = "2024-10-29T23:02:14Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.5.1-cp312-none-macosx_11_0_arm64.whl", hash = "sha256:8c712df61101964eb11910a846514011f0b6f5920c55dbf567bff8a34163d5b1", upload-time = "2024-10-29T23:02:18Z" },
+]
+
+[[package]]
+name = "torch"
+version = "2.5.1"
 source = { registry = "https://download.pytorch.org/whl/cu124" }
 resolution-markers = [
     "python_full_version >= '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
     "python_full_version < '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux'",
 ]
 dependencies = [
-    { name = "filelock" },
-    { name = "fsspec" },
-    { name = "jinja2" },
-    { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "setuptools", marker = "python_full_version >= '3.12'" },
-    { name = "sympy" },
-    { name = "typing-extensions" },
+    { name = "filelock", marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "fsspec", marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "jinja2", marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version < '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version >= '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "setuptools", marker = "(python_full_version >= '3.12' and platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "sympy", marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "typing-extensions", marker = "(platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
 ]
 wheels = [
     { url = "https://download-r2.pytorch.org/whl/cu124/torch-2.5.1-cp311-cp311-linux_aarch64.whl", hash = "sha256:e080353c245b752cd84122e4656261eee6d4323a37cfb7d13e0fffd847bae1a3", upload-time = "2024-10-29T23:41:55Z" },
@@ -859,22 +917,83 @@ name = "torch"
 version = "2.5.1"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "python_full_version >= '3.12' and sys_platform != 'linux' and sys_platform != 'win32'",
-    "python_full_version < '3.12' and sys_platform != 'linux' and sys_platform != 'win32'",
+    "python_full_version >= '3.12' and sys_platform == 'darwin' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'",
+    "python_full_version < '3.12' and sys_platform == 'darwin' and extra != 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'",
+    "python_full_version >= '3.12' and sys_platform == 'darwin' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
+    "python_full_version < '3.12' and sys_platform == 'darwin' and extra == 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
+    "python_full_version >= '3.12' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
+    "python_full_version < '3.12' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda'",
 ]
 dependencies = [
-    { name = "filelock" },
-    { name = "fsspec" },
-    { name = "jinja2" },
-    { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "setuptools", marker = "python_full_version >= '3.12'" },
-    { name = "sympy" },
-    { name = "typing-extensions" },
+    { name = "filelock", marker = "sys_platform == 'darwin' or (extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "fsspec", marker = "sys_platform == 'darwin' or (extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "jinja2", marker = "sys_platform == 'darwin' or (extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' and (sys_platform == 'darwin' or (extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda')) or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and (sys_platform == 'darwin' or (extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda')) or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "nvidia-cublas-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cuda-cupti-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cuda-nvrtc-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cuda-runtime-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cudnn-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cufft-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-curand-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cusolver-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cusparse-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-nccl-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-nvjitlink-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-nvtx-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "setuptools", marker = "python_full_version >= '3.12' and (sys_platform == 'darwin' or (extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda')) or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "sympy", marker = "sys_platform == 'darwin' or (extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "triton", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "typing-extensions", marker = "sys_platform == 'darwin' or (extra != 'extra-14-attune-trainer-cpu' and extra != 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
 ]
 wheels = [
+    { url = "https://files.pythonhosted.org/packages/d1/35/e8b2daf02ce933e4518e6f5682c72fd0ed66c15910ea1fb4168f442b71c4/torch-2.5.1-cp311-cp311-manylinux1_x86_64.whl", hash = "sha256:de5b7d6740c4b636ef4db92be922f0edc425b65ed78c5076c43c42d362a45457", size = 906474467, upload-time = "2024-10-29T17:38:49.832Z" },
+    { url = "https://files.pythonhosted.org/packages/40/04/bd91593a4ca178ece93ca55f27e2783aa524aaccbfda66831d59a054c31e/torch-2.5.1-cp311-cp311-manylinux2014_aarch64.whl", hash = "sha256:340ce0432cad0d37f5a31be666896e16788f1adf8ad7be481196b503dad675b9", size = 91919450, upload-time = "2024-10-29T17:37:26.693Z" },
+    { url = "https://files.pythonhosted.org/packages/0d/4a/e51420d46cfc90562e85af2fee912237c662ab31140ab179e49bd69401d6/torch-2.5.1-cp311-cp311-win_amd64.whl", hash = "sha256:603c52d2fe06433c18b747d25f5c333f9c1d58615620578c326d66f258686f9a", size = 203098237, upload-time = "2024-10-29T17:36:11.731Z" },
     { url = "https://files.pythonhosted.org/packages/d0/db/5d9cbfbc7968d79c5c09a0bc0bc3735da079f2fd07cc10498a62b320a480/torch-2.5.1-cp311-none-macosx_11_0_arm64.whl", hash = "sha256:31f8c39660962f9ae4eeec995e3049b5492eb7360dd4f07377658ef4d728fa4c", size = 63884466, upload-time = "2024-10-29T17:33:02.899Z" },
+    { url = "https://files.pythonhosted.org/packages/8b/5c/36c114d120bfe10f9323ed35061bc5878cc74f3f594003854b0ea298942f/torch-2.5.1-cp312-cp312-manylinux1_x86_64.whl", hash = "sha256:ed231a4b3a5952177fafb661213d690a72caaad97d5824dd4fc17ab9e15cec03", size = 906389343, upload-time = "2024-10-29T17:37:06.758Z" },
+    { url = "https://files.pythonhosted.org/packages/6d/69/d8ada8b6e0a4257556d5b4ddeb4345ea8eeaaef3c98b60d1cca197c7ad8e/torch-2.5.1-cp312-cp312-manylinux2014_aarch64.whl", hash = "sha256:3f4b7f10a247e0dcd7ea97dc2d3bfbfc90302ed36d7f3952b0008d0df264e697", size = 91811673, upload-time = "2024-10-29T17:32:42.789Z" },
+    { url = "https://files.pythonhosted.org/packages/5f/ba/607d013b55b9fd805db2a5c2662ec7551f1910b4eef39653eeaba182c5b2/torch-2.5.1-cp312-cp312-win_amd64.whl", hash = "sha256:73e58e78f7d220917c5dbfad1a40e09df9929d3b95d25e57d9f8558f84c9a11c", size = 203046841, upload-time = "2024-10-29T17:35:48.665Z" },
     { url = "https://files.pythonhosted.org/packages/57/6c/bf52ff061da33deb9f94f4121fde7ff3058812cb7d2036c97bc167793bd1/torch-2.5.1-cp312-none-macosx_11_0_arm64.whl", hash = "sha256:8c712df61101964eb11910a846514011f0b6f5920c55dbf567bff8a34163d5b1", size = 63858109, upload-time = "2024-10-29T17:36:21.973Z" },
+]
+
+[[package]]
+name = "torch"
+version = "2.5.1+cpu"
+source = { registry = "https://download.pytorch.org/whl/cpu" }
+resolution-markers = [
+    "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux') or (platform_python_implementation != 'CPython' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'linux'))",
+    "python_full_version < '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux') or (platform_python_implementation != 'CPython' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'linux'))",
+]
+dependencies = [
+    { name = "filelock", marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "fsspec", marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "jinja2", marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu')) or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu')) or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "nvidia-cublas-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cuda-cupti-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cuda-nvrtc-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cuda-runtime-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cudnn-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cufft-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-curand-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cusolver-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cusparse-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-nccl-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-nvjitlink-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-nvtx-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "setuptools", marker = "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu')) or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "sympy", marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "triton", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "typing-extensions", marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cpu' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cpu' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+]
+wheels = [
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.5.1%2Bcpu-cp311-cp311-linux_x86_64.whl", hash = "sha256:07d7c9e069123d5af08b0cf0013d74f680b2d8be7d9e2cf561a52c90c55d9409", upload-time = "2024-10-29T23:00:55Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.5.1%2Bcpu-cp311-cp311-win_amd64.whl", hash = "sha256:81531d4d5ca74163dc9574b87396531e546a60cceb6253303c7db6a21e867fdf", upload-time = "2024-10-29T23:01:02Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.5.1%2Bcpu-cp312-cp312-linux_x86_64.whl", hash = "sha256:4856f9d6925121d13c2df07aa7580b767f449dfe71ae5acde9c27535d5da4840", upload-time = "2024-10-29T23:01:13Z" },
+    { url = "https://download-r2.pytorch.org/whl/cpu/torch-2.5.1%2Bcpu-cp312-cp312-win_amd64.whl", hash = "sha256:a6b720410350765d3d77c01a5ce098a6c45af446284e45e87a98b8a16e7d564d", upload-time = "2024-10-29T23:01:21Z" },
 ]
 
 [[package]]
@@ -882,31 +1001,31 @@ name = "torch"
 version = "2.5.1+cu124"
 source = { registry = "https://download.pytorch.org/whl/cu124" }
 resolution-markers = [
-    "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux') or (platform_python_implementation != 'CPython' and sys_platform == 'linux') or sys_platform == 'win32')",
-    "python_full_version < '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux') or (platform_python_implementation != 'CPython' and sys_platform == 'linux') or sys_platform == 'win32')",
+    "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux') or (platform_python_implementation != 'CPython' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'linux'))",
+    "python_full_version < '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux') or (platform_python_implementation != 'CPython' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'linux'))",
 ]
 dependencies = [
-    { name = "filelock" },
-    { name = "fsspec" },
-    { name = "jinja2" },
-    { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "nvidia-cublas-cu12", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "nvidia-cuda-cupti-cu12", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "nvidia-cuda-nvrtc-cu12", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "nvidia-cuda-runtime-cu12", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "nvidia-cudnn-cu12", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "nvidia-cufft-cu12", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "nvidia-curand-cu12", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "nvidia-cusolver-cu12", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "nvidia-cusparse-cu12", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "nvidia-nccl-cu12", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "nvidia-nvjitlink-cu12", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "nvidia-nvtx-cu12", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "setuptools", marker = "python_full_version >= '3.12'" },
-    { name = "sympy" },
-    { name = "triton", marker = "platform_machine == 'x86_64' and sys_platform != 'win32'" },
-    { name = "typing-extensions" },
+    { name = "filelock", marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cuda' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "fsspec", marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cuda' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "jinja2", marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cuda' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cuda')) or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cuda')) or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "nvidia-cublas-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cuda-cupti-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cuda-nvrtc-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cuda-runtime-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cudnn-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cufft-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-curand-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cusolver-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-cusparse-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-nccl-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-nvjitlink-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "nvidia-nvtx-cu12", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "setuptools", marker = "python_full_version >= '3.12' and ((platform_machine != 'aarch64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (platform_python_implementation != 'CPython' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cuda')) or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "sympy", marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cuda' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
+    { name = "triton", marker = "(platform_machine == 'x86_64' and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda') or (extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda')" },
+    { name = "typing-extensions", marker = "(platform_machine != 'aarch64' or platform_python_implementation != 'CPython') and sys_platform == 'linux' and extra == 'extra-14-attune-trainer-cuda' or sys_platform != 'darwin' and sys_platform != 'linux' and extra == 'extra-14-attune-trainer-cuda' or extra == 'extra-14-attune-trainer-cpu' and extra == 'extra-14-attune-trainer-cuda'" },
 ]
 wheels = [
     { url = "https://download-r2.pytorch.org/whl/cu124/torch-2.5.1%2Bcu124-cp311-cp311-linux_x86_64.whl", hash = "sha256:6b2966ede9affe2fd69e0765691ca723ec870e0c34c7761f4d5b8e318383fdaf", upload-time = "2024-10-29T23:32:09Z" },
