@@ -12,7 +12,7 @@ use std::time::Duration;
 use tauri::AppHandle;
 
 pub const PACK_LIBRARY_INDEX_URL: &str =
-    "https://raw.githubusercontent.com/attune-voice/attune/main/pack-library/index.json";
+    "https://raw.githubusercontent.com/khoa-nhd/attune/main/pack-library/index.json";
 
 const MAX_INDEX_BYTES: u64 = 256 * 1024;
 const TIMEOUT: Duration = Duration::from_secs(15);
