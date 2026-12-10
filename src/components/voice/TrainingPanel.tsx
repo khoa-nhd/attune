@@ -161,7 +161,17 @@ export const TrainingPanel: React.FC<TrainingPanelProps> = ({
         </div>
       );
     }
-    if (probe.status !== "ok") return null;
+    if (probe.status !== "ok") {
+      // The first check also installs the training tools, which can take a while.
+      return (
+        <div className="p-4 space-y-1" role="status">
+          <p className="text-sm">{t("voice.training.preparing")}</p>
+          <p className="text-xs text-ink-3">
+            {t("voice.training.preparingHint")}
+          </p>
+        </div>
+      );
+    }
 
     const p = probe.probe;
     if (p.tier === "vocab_only") {

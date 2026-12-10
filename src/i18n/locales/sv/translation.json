@@ -196,7 +196,9 @@
         "internal": "Training hit an unexpected problem.",
         "generic": "Training failed."
       },
-      "cancelling": "Cancelling..."
+      "cancelling": "Cancelling...",
+      "preparing": "Checking this computer for training...",
+      "preparingHint": "The first time, Attune downloads its training tools (a few GB). This can take 10-30 minutes; keep Attune open."
     },
     "corrections": {
       "promptLabel": "Train with your corrections",
