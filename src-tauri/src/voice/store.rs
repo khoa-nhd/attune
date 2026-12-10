@@ -159,7 +159,6 @@ impl VoiceStore {
         Ok(sample)
     }
 
-    #[allow(dead_code)] // Used by later tasks.
     pub fn remove_sample(&self, id: &str) -> Result<()> {
         let mut all = self.samples()?;
         let pos = all

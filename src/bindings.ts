@@ -1075,6 +1075,17 @@ async voiceSamplePath(sampleId: string) : Promise<Result<string, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Deletes a saved sample so its sentence can be read again.
+ */
+async voiceDiscardSample(sampleId: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("voice_discard_sample", { sampleId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async voiceNextGeneralBatch() : Promise<Result<CorpusSentence[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("voice_next_general_batch") };

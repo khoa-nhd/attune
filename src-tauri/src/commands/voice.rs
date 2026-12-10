@@ -151,6 +151,13 @@ pub fn voice_sample_path(app: AppHandle, sample_id: String) -> Result<String, St
     session(&app)?.sample_path(&sample_id)
 }
 
+/// Deletes a saved sample so its sentence can be read again.
+#[tauri::command]
+#[specta::specta]
+pub fn voice_discard_sample(app: AppHandle, sample_id: String) -> Result<(), String> {
+    session(&app)?.discard_sample(&sample_id)
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn voice_next_general_batch(app: AppHandle) -> Result<Vec<CorpusSentence>, String> {

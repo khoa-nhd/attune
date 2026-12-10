@@ -158,6 +158,21 @@ impl VoiceSession {
         Ok(store.wav_path(&sample).to_string_lossy().into_owned())
     }
 
+    /// Deletes a saved sample and its wav, e.g. when the user re-reads a
+    /// sentence they got wrong. Errors: `not_found`.
+    pub fn discard_sample(&self, sample_id: &str) -> Result<(), String> {
+        let store = self.store()?;
+        let exists = store
+            .samples()
+            .map_err(|e| e.to_string())?
+            .iter()
+            .any(|s| s.id == sample_id);
+        if !exists {
+            return Err("not_found".to_string());
+        }
+        store.remove_sample(sample_id).map_err(|e| e.to_string())
+    }
+
     /// Every sample with its wav path, for a training job.
     pub fn samples_with_paths(&self) -> Result<Vec<(VoiceSample, std::path::PathBuf)>, String> {
         let store = self.store()?;
@@ -310,6 +325,23 @@ mod tests {
             silent: false,
         };
         assert_eq!(s.start(&rec), Err("already_recording".to_string()));
+    }
+
+    #[test]
+    fn discard_sample_removes_it_and_its_wav() {
+        let (_d, s) = session();
+        let r = s
+            .finish(&FakeRecorder::ok(good_audio()), sentence(), |_| {
+                Ok("one two three four five".into())
+            })
+            .unwrap();
+        let id = r.sample.unwrap().id;
+        let wav = std::path::PathBuf::from(s.sample_path(&id).unwrap());
+        assert!(wav.exists());
+        s.discard_sample(&id).unwrap();
+        assert!(!wav.exists());
+        assert!(s.recorded_sentence_ids().unwrap().is_empty());
+        assert_eq!(s.discard_sample(&id), Err("not_found".to_string()));
     }
 
     #[test]

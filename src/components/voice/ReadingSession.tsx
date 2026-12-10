@@ -44,6 +44,11 @@ export const ReadingSession: React.FC<ReadingSessionProps> = ({
   const [result, setResult] = useState<SentenceResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastSampleId, setLastSampleId] = useState<string | null>(null);
+  // The saved sample of each sentence read in this session, so the user can
+  // go back and replace one they got wrong.
+  const [recorded, setRecorded] = useState<(string | null)[]>(() =>
+    sentences.map(() => null),
+  );
   const [finished, setFinished] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   // True while the backend may hold a take for us (recording, transcribing or
@@ -74,17 +79,45 @@ export const ReadingSession: React.FC<ReadingSessionProps> = ({
     };
   }, []);
 
-  const advance = (sampleId: string | null | undefined) => {
-    needsCancelRef.current = false;
-    if (sampleId) setLastSampleId(sampleId);
+  /** Moves to sentence `target`, or to the finished screen past the end. */
+  const goTo = (target: number) => {
     setResult(null);
     setIssue(undefined);
+    setError(null);
     setStatus("idle");
-    if (index + 1 >= sentences.length) {
+    if (target >= sentences.length) {
       setFinished(true);
     } else {
-      setIndex(index + 1);
+      setFinished(false);
+      setIndex(Math.max(0, target));
     }
+  };
+
+  const advance = (sampleId: string | null | undefined) => {
+    needsCancelRef.current = false;
+    if (sampleId) {
+      setLastSampleId(sampleId);
+      // A re-read replaces the sentence's earlier take.
+      const previous = recorded[index];
+      if (previous && previous !== sampleId) {
+        void commands.voiceDiscardSample(previous).then((res) => {
+          if (res.status === "error" && res.error !== "not_found") {
+            console.warn("Couldn't remove the replaced take:", res.error);
+          }
+        });
+      }
+      setRecorded((all) => all.map((id, i) => (i === index ? sampleId : id)));
+    }
+    goTo(index + 1);
+  };
+
+  // Moving between sentences is only safe when no take is in flight.
+  const canNavigate = status === "idle" || status === "reject";
+  const goBack = () => {
+    if (canNavigate && !busyRef.current) goTo(index - 1);
+  };
+  const goNext = () => {
+    if (canNavigate && !busyRef.current && recorded[index]) goTo(index + 1);
   };
 
   const record = async () => {
@@ -200,9 +233,12 @@ export const ReadingSession: React.FC<ReadingSessionProps> = ({
 
   const keep = () => resolveConfirm(true);
 
+  // The current sentence's own take if it has one, else the latest take.
+  const playableId = recorded[index] ?? lastSampleId;
+
   const play = async () => {
-    if (!lastSampleId) return;
-    const res = await commands.voiceSamplePath(lastSampleId);
+    if (!playableId) return;
+    const res = await commands.voiceSamplePath(playableId);
     if (res.status === "error") {
       setError(errorMessage(res.error));
       return;
@@ -241,7 +277,15 @@ export const ReadingSession: React.FC<ReadingSessionProps> = ({
         <p className="text-sm text-ink-3">
           {t("voice.finished.body", { count: sentences.length })}
         </p>
-        <Button onClick={onFinished}>{t("voice.finished.continue")}</Button>
+        <div className="flex justify-center gap-3">
+          <Button
+            variant="secondary"
+            onClick={() => goTo(sentences.length - 1)}
+          >
+            {t("voice.finished.back")}
+          </Button>
+          <Button onClick={onFinished}>{t("voice.finished.continue")}</Button>
+        </div>
       </div>
     );
   }
@@ -255,7 +299,12 @@ export const ReadingSession: React.FC<ReadingSessionProps> = ({
       issue={issue}
       transcript={result?.transcript}
       error={error}
-      canPlay={lastSampleId !== null}
+      canPlay={playableId !== null}
+      alreadyRecorded={recorded[index] !== null}
+      canBack={canNavigate && index > 0}
+      canNext={canNavigate && recorded[index] !== null}
+      onBack={goBack}
+      onNext={goNext}
       onRecord={record}
       onStop={stop}
       onRetry={retry}

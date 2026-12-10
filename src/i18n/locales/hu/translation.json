@@ -120,12 +120,17 @@
       "playLast": "Play last clip",
       "weHeard": "We heard: {{transcript}}",
       "processing": "Checking your recording...",
-      "spaceHint": "Press Space to start or stop recording."
+      "spaceHint": "Press Space to start or stop recording.",
+      "back": "Previous",
+      "next": "Next",
+      "alreadyRecorded": "Already recorded. Record again to replace it.",
+      "playThis": "Play this recording"
     },
     "finished": {
       "title": "All done",
       "body": "{{count}} sentences recorded. Attune now has samples of your voice.",
-      "continue": "Continue"
+      "continue": "Continue",
+      "back": "Go back"
     },
     "issues": {
       "silent": "We didn't hear anything. Check your microphone and try again.",

@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Mic, Play, Square } from "lucide-react";
+import { ChevronLeft, ChevronRight, Mic, Play, Square } from "lucide-react";
 import type { QualityIssue } from "@/bindings";
 import { Button } from "../ui/Button";
 
@@ -22,6 +22,12 @@ interface SentenceCardProps {
   /** Translated error message for the last failed action. */
   error?: string | null;
   canPlay: boolean;
+  /** This sentence already has a saved take; recording again replaces it. */
+  alreadyRecorded: boolean;
+  canBack: boolean;
+  canNext: boolean;
+  onBack: () => void;
+  onNext: () => void;
   onRecord: () => void;
   onStop: () => void;
   onRetry: () => void;
@@ -38,6 +44,11 @@ export const SentenceCard: React.FC<SentenceCardProps> = ({
   transcript,
   error,
   canPlay,
+  alreadyRecorded,
+  canBack,
+  canNext,
+  onBack,
+  onNext,
   onRecord,
   onStop,
   onRetry,
@@ -70,6 +81,12 @@ export const SentenceCard: React.FC<SentenceCardProps> = ({
       <p className="text-2xl font-medium leading-relaxed text-center py-4">
         {text}
       </p>
+
+      {alreadyRecorded && status === "idle" && (
+        <p className="text-sm text-center text-ink-3">
+          {t("voice.session.alreadyRecorded")}
+        </p>
+      )}
 
       {status === "reject" && issue && (
         <p className="text-sm text-center text-warning" role="alert">
@@ -134,7 +151,9 @@ export const SentenceCard: React.FC<SentenceCardProps> = ({
             className="gap-2 flex"
           >
             <Play size={16} />
-            {t("voice.session.playLast")}
+            {alreadyRecorded
+              ? t("voice.session.playThis")
+              : t("voice.session.playLast")}
           </Button>
         )}
       </div>
@@ -143,6 +162,28 @@ export const SentenceCard: React.FC<SentenceCardProps> = ({
           {t("voice.session.spaceHint")}
         </p>
       )}
+      <div className="flex items-center justify-between">
+        <Button
+          onClick={onBack}
+          disabled={!canBack}
+          variant="ghost"
+          size="sm"
+          className="gap-1 flex"
+        >
+          <ChevronLeft size={16} />
+          {t("voice.session.back")}
+        </Button>
+        <Button
+          onClick={onNext}
+          disabled={!canNext}
+          variant="ghost"
+          size="sm"
+          className="gap-1 flex"
+        >
+          {t("voice.session.next")}
+          <ChevronRight size={16} />
+        </Button>
+      </div>
     </div>
   );
 };
