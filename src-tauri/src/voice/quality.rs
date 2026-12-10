@@ -21,7 +21,9 @@ pub enum QualityVerdict {
     Confirm { issue: QualityIssue },
 }
 
-const MIN_RMS: f32 = 0.005;
+/// About -60 dBFS: below a quiet laptop mic's speech (~0.002), above a
+/// room's noise floor. A dead device is caught by `input_silent` instead.
+const MIN_RMS: f32 = 0.001;
 const CLIP_LEVEL: f32 = 0.99;
 const MAX_CLIPPED_SHARE: f32 = 0.001;
 const MIN_SECS_PER_WORD: f64 = 0.15;
@@ -88,6 +90,19 @@ mod tests {
     #[test]
     fn silence_is_rejected() {
         let v = assess(&tone(1.6, 0.0), SR, false, FOUR, FOUR);
+        assert_eq!(v, reject(QualityIssue::Silent));
+    }
+
+    /// A quiet laptop mic delivers speech at RMS ~0.002-0.004; that is speech, not silence.
+    #[test]
+    fn quiet_microphone_speech_is_accepted() {
+        let v = assess(&tone(1.6, 0.0022), SR, false, FOUR, FOUR);
+        assert_eq!(v, QualityVerdict::Accept);
+    }
+
+    #[test]
+    fn near_silent_noise_floor_is_rejected() {
+        let v = assess(&tone(1.6, 0.0004), SR, false, FOUR, FOUR);
         assert_eq!(v, reject(QualityIssue::Silent));
     }
 
